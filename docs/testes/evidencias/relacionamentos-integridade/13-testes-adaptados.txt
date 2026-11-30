@@ -1,0 +1,67 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/revalidacao-integridade.test.ts tests/produtos.test.ts --verbose --no-colors
+
+  console.warn
+    [modulo-ia] indisponível ou tempo esgotado; aplicando baseline local: [TypeError: fetch failed] {
+      [cause]: AggregateError:
+          at internalConnectMultiple (node:net:1194:18)
+          at afterConnectMultiple (node:net:1784:7) {
+        code: 'ECONNREFUSED',
+        [errors]: [ [Error], [Error] ]
+      }
+    }
+
+    [0m [90m  99 |[39m     )[33m;[39m
+     [90m 100 |[39m   } [36mcatch[39m (erro) {
+    [31m[1m>[22m[39m[90m 101 |[39m     console[33m.[39mwarn(
+     [90m     |[39m             [31m[1m^[22m[39m
+     [90m 102 |[39m       [32m"[modulo-ia] indisponível ou tempo esgotado; aplicando baseline local:"[39m[33m,[39m
+     [90m 103 |[39m       erro [36minstanceof[39m [33mError[39m [33m?[39m erro[33m.[39mmessage [33m:[39m erro
+     [90m 104 |[39m     )[33m;[39m[0m
+
+      at solicitarRecomendacoesIA (src/lib/modulo-ia.ts:101:13)
+      at Object.recomendar (src/services/recomendacao.service.ts:252:27)
+      at ProdutosController.recomendados (src/controllers/produtos.controller.ts:27:23)
+
+PASS tests/produtos.test.ts
+  Produtos - endpoints e persistência
+    √ GET /produtos retorna envelope paginado só com produtos aprovados (178 ms)
+    √ GET /produtos filtro por termo (85 ms)
+    √ GET /produtos filtro por categoria (79 ms)
+    √ GET /produtos/:id retorna detalhe completo (82 ms)
+    √ GET /produtos/:id inexistente retorna 404 (39 ms)
+    √ POST /produtos cria produto e persiste no banco (104 ms)
+    √ POST /produtos peça única com estoque maior que 1 retorna 400 (48 ms)
+    √ PUT /produtos com preço válido e estoque negativo retorna 400 e não altera dados (58 ms)
+    √ Roundtrip API persiste campos ricos e auditoria; peça pendente não é pública (136 ms)
+    √ POST /produtos sem autenticação retorna 401 (41 ms)
+    √ POST /produtos comprador não pode criar (403) (37 ms)
+    √ GET /produtos/recomendacoes retorna lista e cabeçalho de fonte (35 ms)
+    √ GET /produtos/recomendacoes aceita ID numérico e recomenda outra peça disponível (118 ms)
+    √ GET /produtos/comparar retorna produtos comparados (63 ms)
+    √ GET /artesao/pecas retorna contagens exclusivas mesmo com filtro aplicado (112 ms)
+    √ PUT /artesao/pecas/:id/estoque atualiza estoque e pausa (142 ms)
+    √ DELETE /produtos/:id remove fisicamente quando sem pedido vinculado (88 ms)
+
+PASS tests/revalidacao-integridade.test.ts
+  Revalidacao das regras de integridade do PostgreSQL
+    √ UNIQUE rejeita email duplicado (58 ms)
+    √ FOREIGN KEY rejeita referencia inexistente (36 ms)
+    √ NOT NULL rejeita campo obrigatorio nulo (33 ms)
+    √ CHECK rejeita preco negativo (53 ms)
+    √ CHECK rejeita estoque negativo (64 ms)
+    √ CHECK rejeita CPF com formato invalido (48 ms)
+    √ CHECK rejeita subtotal inconsistente (69 ms)
+    √ CHECK rejeita quantidade de item igual a zero (73 ms)
+    √ TRIGGER impede estoque superior a um para peca unica (66 ms)
+    √ TRIGGER impede transformar produto com estoque elevado em peca unica (49 ms)
+    √ indice UNIQUE rejeita chave de idempotencia duplicada (66 ms)
+    √ indice UNIQUE permite multiplas chaves de idempotencia nulas (82 ms)
+    √ atualizacao de registro inexistente retorna P2025 (38 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       30 passed, 30 total
+Snapshots:   0 total
+Time:        5.565 s
+Ran all test suites within paths "tests/revalidacao-integridade.test.ts", "tests/produtos.test.ts".

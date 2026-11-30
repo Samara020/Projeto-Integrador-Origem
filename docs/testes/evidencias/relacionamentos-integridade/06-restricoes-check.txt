@@ -1,0 +1,14 @@
+       tabela        |           restricao           |                           definicao
+---------------------+-------------------------------+---------------------------------------------------------------
+ endereco_de_entrega | endereco_de_entrega_cpf_check | CHECK ((cpf ~ '^[0-9]{11}$'::text))
+ produto             | ck_produto_preco              | CHECK ((preco >= (0)::numeric))
+ estoque             | ck_estoque_quantidade         | CHECK ((quantidade_disponivel >= 0))
+ estoque             | ck_estoque_reposicao          | CHECK ((ponto_reposicao >= 0))
+ item_carrinho       | ck_item_carrinho_preco        | CHECK ((preco_unitario >= (0)::numeric))
+ item_carrinho       | ck_item_carrinho_quantidade   | CHECK ((quantidade > 0))
+ item_pedido         | ck_item_pedido_preco          | CHECK ((preco_unitario >= (0)::numeric))
+ item_pedido         | ck_item_pedido_quantidade     | CHECK ((quantidade > 0))
+ item_pedido         | ck_item_pedido_subtotal       | CHECK ((subtotal = (preco_unitario * (quantidade)::numeric)))
+ pagamento           | ck_pagamento_valor            | CHECK ((valor >= (0)::numeric))
+ avaliacao           | ck_avaliacao_nota             | CHECK (((nota >= 1) AND (nota <= 5)))
+(11 rows)

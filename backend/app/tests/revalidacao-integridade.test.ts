@@ -150,7 +150,10 @@ describe("Revalidacao das regras de integridade do PostgreSQL", () => {
 
     await prisma.produto.update({
       where: { id: produto.id },
-      data: { pecaUnica: true },
+      data: {
+        pecaUnica: true,
+        modalidadeProducao: "PECA_UNICA",
+      },
     });
 
     await expect(
@@ -175,7 +178,9 @@ describe("Revalidacao das regras de integridade do PostgreSQL", () => {
 
     await expect(
       prisma.$executeRaw`
-        UPDATE produto SET peca_unica = TRUE
+        UPDATE produto
+        SET peca_unica = TRUE,
+            modalidade_producao = 'PECA_UNICA'
         WHERE id_produto = ${produto.id}
       `
     ).rejects.toMatchObject({
@@ -188,6 +193,7 @@ describe("Revalidacao das regras de integridade do PostgreSQL", () => {
     });
 
     expect(registro.pecaUnica).toBe(false);
+    expect(registro.modalidadeProducao).toBe("PRONTA_ENTREGA");
   });
 
   test("indice UNIQUE rejeita chave de idempotencia duplicada", async () => {
