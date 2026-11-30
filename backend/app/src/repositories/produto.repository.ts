@@ -263,14 +263,24 @@ export const produtoRepository = {
   atualizar(id: Id, dados: DadosProdutoAtualizacao, quantidade?: number) {
     const produtoId = toId(id);
     return prisma.$transaction(async (tx) => {
-      const atualizado = await tx.produto.update({ where: { id: produtoId }, data: dados });
-      if (quantidade !== undefined) {
+      const gravarEstoque = async () => {
+        if (quantidade === undefined) return;
         await tx.estoque.upsert({
           where: { produtoId },
           update: { quantidadeDisponivel: quantidade },
           create: { produtoId, quantidadeDisponivel: quantidade, pontoReposicao: 0 },
         });
-      }
+      };
+      // Dois gatilhos do banco protegem a peça única (database/sql/02_integrity_rules.sql):
+      // um na peça, que recusa peca_unica com mais de 1 unidade em estoque, e outro no
+      // estoque, que recusa mais de 1 unidade em peça única. A ordem depende do sentido:
+      // ao virar peça única o estoque cai antes, senão o gatilho da peça ainda vê as
+      // unidades antigas; nos outros casos a peça muda antes, senão o gatilho do estoque
+      // recusa a quantidade nova de uma peça que ainda consta como única.
+      const viraPecaUnica = dados.pecaUnica === true;
+      if (viraPecaUnica) await gravarEstoque();
+      const atualizado = await tx.produto.update({ where: { id: produtoId }, data: dados });
+      if (!viraPecaUnica) await gravarEstoque();
       return atualizado;
     });
   },

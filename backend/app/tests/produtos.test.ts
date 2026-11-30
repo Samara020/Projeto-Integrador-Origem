@@ -511,3 +511,73 @@ describe("Produtos - endpoints e persistência", () => {
     await request(app).get(`/produtos/${produto.id}`).expect(404);
   });
 });
+
+// Dois gatilhos do banco protegem a peça única: um na peça, outro no estoque. Converter a
+// peça e mudar o estoque no mesmo PUT respondia 500, porque a peça era gravada antes do
+// estoque e o gatilho ainda via as unidades antigas (revisão de 30/11).
+describe("PUT /produtos/:id · conversão entre peça única e pronta entrega", () => {
+  beforeEach(limparBanco);
+  afterAll(limparBanco);
+
+  async function pecaCom(estoque: number, pecaUnica = false) {
+    const categoria = await criarCategoria();
+    const artesao = await criarUsuarioArtesao();
+    const loja = await criarLoja(artesao.id);
+    const produto = await criarProduto(categoria.id, loja.id, { nome: "Vaso de Conversão", estoque });
+    if (pecaUnica) {
+      await prisma.produto.update({ where: { id: produto.id }, data: { pecaUnica: true, modalidadeProducao: "PECA_UNICA" } });
+    }
+    const atualizar = (corpo: object) =>
+      request(app).put(`/produtos/${produto.id}`).set("Authorization", `Bearer ${gerarToken(artesao.id, "ARTESAO")}`).send(corpo);
+    const noBanco = async () => {
+      const atual = await prisma.produto.findUniqueOrThrow({ where: { id: produto.id }, include: { estoque: true } });
+      return { pecaUnica: atual.pecaUnica, modalidade: atual.modalidadeProducao, estoque: atual.estoque!.quantidadeDisponivel, preco: Number(atual.preco) };
+    };
+    return { atualizar, noBanco };
+  }
+
+  test("peça com 10 unidades vira peça única com 1 unidade no mesmo PUT", async () => {
+    const { atualizar, noBanco } = await pecaCom(10);
+
+    await atualizar({ modalidadeProducao: "PECA_UNICA", estoque: 1 }).expect(200);
+
+    expect(await noBanco()).toMatchObject({ pecaUnica: true, modalidade: "PECA_UNICA", estoque: 1 });
+  });
+
+  test("peça com 10 unidades vira peça única esgotada (0 unidade) no mesmo PUT", async () => {
+    const { atualizar, noBanco } = await pecaCom(10);
+
+    await atualizar({ modalidadeProducao: "PECA_UNICA", estoque: 0 }).expect(200);
+
+    expect(await noBanco()).toMatchObject({ pecaUnica: true, modalidade: "PECA_UNICA", estoque: 0 });
+  });
+
+  test("peça única vira pronta entrega com 10 unidades no mesmo PUT", async () => {
+    const { atualizar, noBanco } = await pecaCom(1, true);
+
+    await atualizar({ modalidadeProducao: "PRONTA_ENTREGA", estoque: 10 }).expect(200);
+
+    expect(await noBanco()).toMatchObject({ pecaUnica: false, modalidade: "PRONTA_ENTREGA", estoque: 10 });
+  });
+
+  test("virar peça única sem reduzir o estoque responde 400 e não muda nada", async () => {
+    const { atualizar, noBanco } = await pecaCom(10);
+
+    const semEstoque = await atualizar({ modalidadeProducao: "PECA_UNICA", preco: 999 }).expect(400);
+    const comEstoqueAlto = await atualizar({ modalidadeProducao: "PECA_UNICA", estoque: 2 }).expect(400);
+
+    expect(semEstoque.body).toEqual({ mensagem: "Peca unica nao pode ter estoque superior a uma unidade." });
+    expect(comEstoqueAlto.body).toEqual(semEstoque.body);
+    expect(await noBanco()).toMatchObject({ pecaUnica: false, modalidade: "PRONTA_ENTREGA", estoque: 10, preco: 100 });
+  });
+
+  test("peça que já é única aceita reenviar a modalidade com o estoque e recusa mais de 1 unidade", async () => {
+    const { atualizar, noBanco } = await pecaCom(1, true);
+
+    await atualizar({ modalidadeProducao: "PECA_UNICA", estoque: 1, preco: 150 }).expect(200);
+    await atualizar({ estoque: 5 }).expect(400);
+
+    expect(await noBanco()).toMatchObject({ pecaUnica: true, estoque: 1, preco: 150 });
+  });
+});
+
