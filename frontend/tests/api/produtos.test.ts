@@ -101,6 +101,25 @@ describe("TC03 e TC05 · GET /produtos (backend real)", () => {
     expect(corpo.total).toBe(0);
   });
 
+  // Issue #10: a busca procurava só no nome da peça.
+  test("TC03 · busca acha a peça pela técnica, pela cidade e pelo artesão, sem depender de acento", async () => {
+    const unico = `xq${Date.now()}`;
+    const artesaoDaBusca = await registrarELogar("ARTESAO", { nome: `Mestra Conceição ${unico}` });
+    const adminDaBusca = await registrarELogar("ADMINISTRADOR");
+    const peca = await criarProdutoAprovado(artesaoDaBusca.token, adminDaBusca.token, {
+      nome: `Peça da Busca ${Date.now()}`,
+      tecnica: `Xilogravura ${unico}`,
+      origem: `Tracunhaém ${unico}`,
+    });
+
+    const buscar = async (termo: string) => ids((await get<Paginado>(`/produtos?termo=${encodeURIComponent(termo)}&limite=50`)).corpo);
+
+    expect(await buscar(`xilogravura ${unico}`)).toEqual([peca.id]);
+    expect(await buscar(`tracunhaem ${unico}`)).toEqual([peca.id]);
+    expect(await buscar(`conceicao ${unico}`)).toEqual([peca.id]);
+    expect(await buscar(`porcelana ${unico}`)).toEqual([]);
+  });
+
   test("busca sem resultado devolve envelope vazio", async () => {
     const { status, corpo } = await get<Paginado>("/produtos?termo=termo-inexistente-origem-xyz");
 
