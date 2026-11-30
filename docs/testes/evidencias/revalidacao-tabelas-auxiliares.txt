@@ -1,0 +1,18 @@
+                                          Table "public.sessoes_invalidadas_usuario"
+     Column     |         Type          | Collation | Nullable | Default | Storage  | Compression | Stats target | Description
+----------------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------
+ usuario_id     | character varying(64) |           | not null |         | extended |             |              |
+ invalidado_ate | bigint                |           | not null |         | plain    |             |              |
+ versao_sessao  | integer               |           | not null | 1       | plain    |             |              |
+Indexes:
+    "sessoes_invalidadas_usuario_pkey" PRIMARY KEY, btree (usuario_id)
+Access method: heap
+
+                                              Table "public.tokens_revogados"
+   Column   |         Type          | Collation | Nullable | Default | Storage  | Compression | Stats target | Description
+------------+-----------------------+-----------+----------+---------+----------+-------------+--------------+-------------
+ token_hash | character varying(64) |           | not null |         | extended |             |              |
+ expira_em  | bigint                |           | not null |         | plain    |             |              |
+Indexes:
+    "tokens_revogados_pkey" PRIMARY KEY, btree (token_hash)
+Access method: heap

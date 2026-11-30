@@ -1,0 +1,21 @@
+
+[*] Changed the `pagamento` table
+  [+] Added unique index on columns (chave_idempotencia)
+
+[*] Changed the `personalizacao` table
+  [*] Altered column `criado_em` (type changed)
+
+[*] Changed the `produto` table
+  [*] Renamed the foreign key "produto_decidido_por_id_fkey" to "fk_produto_decidido_por"
+
+[*] Changed the `recuperacao_senha` table
+  [*] Altered column `expira_em` (type changed)
+  [*] Altered column `usado_em` (type changed)
+  [*] Altered column `criado_em` (type changed)
+
+[*] Changed the `ticket` table
+  [*] Altered column `criado_em` (type changed)
+  [*] Altered column `atualizado_em` (type changed)
+
+[*] Changed the `ticket_mensagem` table
+  [*] Altered column `criado_em` (type changed)

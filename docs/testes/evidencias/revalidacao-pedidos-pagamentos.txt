@@ -1,0 +1,62 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/pedidos.test.ts tests/pagamento-auth.unit.test.ts --verbose
+
+node.exe : PASS tests/pagamento-auth.unit.test.ts
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/pagamento-auth.unit.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  pagamentoService (unitário — RN33 e RN38)
+    √ aprova pagamento válido e retorna status HTTP 200 (5 ms)
+    √ RN33 · recusa pagamento com token recusado, cancela pedido e solicita liberação de reserva (1 ms)
+    √ RN33 · pagamento expirado solicita liberação de reserva e retorna 402 (1 ms)
+    √ RN38 · encaminha chave de idempotência mesmo com pedido já PAGO para permitir replay seguro (1 ms)
+    √ rejeita pedido já pago com 400 quando não há chave de idempotência (1 ms)
+  authService.login (unitário — TC11 limite de tentativas)
+    √ bloqueia imediatamente com 429 e Retry-After quando conta está em janela de bloqueio (1 ms)
+    √ registra falha em tentativa com senha incorreta e responde 401 (1 ms)
+    √ limpa histórico de tentativas após login válido (470 ms)
+    √ permite login após expiração do bloqueio temporário (437 ms)
+
+PASS tests/pedidos.test.ts
+  Pedidos - criacao, consulta, validacoes e persistencia
+    Criação de Pedidos (Checkout)
+      √ TC10 · POST /pedidos/checkout cria pedido, itens, historico e baixa estoque no banco (278 ms)
+      √ POST /pedidos/checkout com estoque insuficiente retorna erro 409 e nao cria pedido nem altera estoque (131 ms)
+      √ POST /pedidos/checkout com carrinho vazio retorna erro 400 padronizado (46 ms)
+      √ POST /pedidos/checkout valida campos obrigatorios e CEP invalido (79 ms)
+      √ POST /pedidos/checkout sem autenticação retorna 401 padronizado (55 ms)
+    Consulta de Pedidos
+      √ TC22 · GET /comprador/pedidos lista historico do comprador autenticado (74 ms)
+      √ TC22 · GET /pedidos/:id consulta detalhes de um pedido especifico do comprador (80 ms)
+      √ TC22 · GET /pedidos/:id de outro usuario retorna 404 padronizado (92 ms)
+      √ TC22 · GET /artesao/pedidos lista pedidos contendo itens da loja do artesao (89 ms)
+    Pagamento de Pedidos
+      √ POST /pagamentos processa pagamento com sucesso e atualiza pedido para PAGO (115 ms)
+      √ POST /pagamentos com cartao exige token do cartao (67 ms)
+      √ POST /pagamentos em pedido ja pago retorna 400 padronizado (109 ms)
+      √ TC21 · RN33 · pagamento recusado cancela pedido, persiste motivo e libera reserva de peça única (215 ms)
+      √ TC21 · RN33 · pagamento expirado libera reserva de estoque uma única vez (105 ms)
+      √ TC21 · RN38 · eventos repetidos e simultâneos com a mesma Idempotency-Key não duplicam pagamento nem histórico (214 ms)
+      √ TC21 · RN33/RN38 · recusa concorrente com mesma Idempotency-Key repõe estoque uma única vez (177 ms)
+    Atualização de Status de Pedido pelo Artesão
+      √ TC07 · PUT /artesao/pedidos/:id/status atualiza status para ENVIADO com codigo de rastreio (109 ms)
+      √ TC07 · PUT /artesao/pedidos/:id/status para ENVIADO sem codigo de rastreio retorna 400 (67 ms)
+      √ TC07 · PUT /artesao/pedidos/:id/status para CANCELADO restaura estoque no banco (107 ms)
+      √ duas solicitacoes simultaneas de cancelamento repõem o estoque uma unica vez (118 ms)
+      √ TC07 · transicao concorrente nao reabre pedido depois do cancelamento e da reposicao (112 ms)
+      √ TC07 · Pedido multiloja nao pode ter status alterado globalmente (137 ms)
+      √ checkout relê quantidade e preço após aguardar o lock do carrinho (193 ms)
+    Respostas de erro padronizadas e seguranca
+      √ Acesso a rota inexistente retorna 404 padronizado { mensagem } (73 ms)
+      √ Comprador tentando acessar rota de artesao recebe 403 padronizado (34 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       34 passed, 34 total
+Snapshots:   0 total
+Time:        8.326 s
+Ran all test suites within paths "tests/pedidos.test.ts", "tests/pagamento-auth.unit.test.ts".
+Codigo de saida: 0
