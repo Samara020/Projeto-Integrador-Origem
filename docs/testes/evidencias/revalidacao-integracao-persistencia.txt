@@ -1,0 +1,26 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/integracao-persistencia.test.ts --verbose
+
+node.exe : PASS tests/integracao-persistencia.test.ts (8.361 s)
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/inte...st.ts (8.361 s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  Regress├╡es da integra├º├úo real e persist├¬ncia
+    ΓêÜ perfil e senha s├úo do administrador autenticado e persistem; senha atual errada ├⌐ negada (696 ms)
+    ΓêÜ primeiro perfil do artes├úo preserva biografia, regi├úo, t├⌐cnicas, redes e configura├º├úo de envio (117 ms)
+    ΓêÜ ticket, mensagens e estado persistem e outro usu├írio n├úo os consulta nem altera (127 ms)
+    ΓêÜ personaliza├º├úo ├⌐ gravada e listada exclusivamente para seu comprador (119 ms)
+    ΓêÜ TC15 ┬╖ token de recupera├º├úo ├⌐ de uso ├║nico inclusive em duas requisi├º├╡es simult├óneas (1402 ms)
+    ΓêÜ duas confirma├º├╡es simult├óneas do carrinho geram um pedido e cobram o frete do servidor (120 ms)
+    ΓêÜ pagamentos concorrentes criam um ├║nico pagamento e hist├│rico de aprova├º├úo (140 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        8.73 s
+Ran all test suites within paths "tests/integracao-persistencia.test.ts".
+Codigo de saida: 0

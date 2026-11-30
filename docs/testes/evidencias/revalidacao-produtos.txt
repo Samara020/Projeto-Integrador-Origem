@@ -1,0 +1,51 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/produtos.test.ts tests/produtos-posse.test.ts --verbose
+
+node.exe : PASS tests/produtos-posse.test.ts
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/produtos-posse.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  Produtos - posse da peça pelo artesão
+    PUT /produtos/:id
+      √ dona da peça consegue atualizar (195 ms)
+      √ artesã de outra loja recebe 403 (82 ms)
+      √ peça inexistente retorna 404 (68 ms)
+    DELETE /produtos/:id
+      √ dona da peça consegue inativar (94 ms)
+      √ artesã de outra loja recebe 403 (60 ms)
+      √ peça inexistente retorna 404 (61 ms)
+    PUT /produtos/artesao/pecas/:id/estoque
+      √ dona da peça consegue atualizar o estoque (85 ms)
+      √ artesã de outra loja recebe 403 (61 ms)
+      √ peça inexistente retorna 404 (71 ms)
+
+PASS tests/produtos.test.ts
+  Produtos - endpoints e persistência
+    √ GET /produtos retorna envelope paginado só com produtos aprovados (98 ms)
+    √ GET /produtos filtro por termo (71 ms)
+    √ GET /produtos filtro por categoria (76 ms)
+    √ GET /produtos/:id retorna detalhe completo (81 ms)
+    √ GET /produtos/:id inexistente retorna 404 (48 ms)
+    √ POST /produtos cria produto e persiste no banco (91 ms)
+    √ POST /produtos peça única com estoque maior que 1 retorna 400 (41 ms)
+    √ PUT /produtos com preço válido e estoque negativo retorna 400 e não altera dados (50 ms)
+    √ Roundtrip API persiste campos ricos e auditoria; peça pendente não é pública (110 ms)
+    √ POST /produtos sem autenticação retorna 401 (44 ms)
+    √ POST /produtos comprador não pode criar (403) (30 ms)
+    √ GET /produtos/recomendacoes retorna lista e cabeçalho de fonte (35 ms)
+    √ GET /produtos/recomendacoes aceita ID numérico e recomenda outra peça disponível (236 ms)
+    √ GET /produtos/comparar retorna produtos comparados (58 ms)
+    √ GET /artesao/pecas retorna contagens exclusivas mesmo com filtro aplicado (98 ms)
+    √ PUT /artesao/pecas/:id/estoque atualiza estoque e pausa (111 ms)
+    √ DELETE /produtos/:id remove fisicamente quando sem pedido vinculado (74 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       26 passed, 26 total
+Snapshots:   0 total
+Time:        5.972 s
+Ran all test suites within paths "tests/produtos.test.ts", "tests/produtos-posse.test.ts".
+Codigo de saida: 0

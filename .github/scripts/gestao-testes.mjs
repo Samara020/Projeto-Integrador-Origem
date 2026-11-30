@@ -19,13 +19,17 @@ const PASTAS = ["frontend/tests", "backend/app/tests", "e2e/cypress", "modulo-ia
 const ARQUIVO_DE_TESTE = /(\.test\.(ts|tsx|js|mjs)|\.cy\.js|(^|\/)test_[^/]+\.py)$/;
 const TITULO = /\b(?:describe|it|test)(?:\.each\([^)]*\))?\(/;
 
+export function ehArquivoDeTeste(caminho) {
+  return ARQUIVO_DE_TESTE.test(caminho.replaceAll("\\", "/"));
+}
+
 function arquivosDe(pasta) {
   if (!existsSync(pasta)) return [];
   return readdirSync(pasta).flatMap((nome) => {
     const caminho = join(pasta, nome);
     if (nome === "node_modules" || nome === "__pycache__") return [];
     if (statSync(caminho).isDirectory()) return arquivosDe(caminho);
-    return ARQUIVO_DE_TESTE.test(caminho) ? [caminho] : [];
+    return ehArquivoDeTeste(caminho) ? [caminho] : [];
   });
 }
 

@@ -1,0 +1,3 @@
+ tabela | restricao | validada
+--------+-----------+----------
+(0 rows)

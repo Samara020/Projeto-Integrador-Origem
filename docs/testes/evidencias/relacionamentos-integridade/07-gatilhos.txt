@@ -1,0 +1,6 @@
+ event_object_table |          trigger_name          | event_manipulation | action_timing |               action_statement
+--------------------+--------------------------------+--------------------+---------------+-----------------------------------------------
+ estoque            | trg_validar_estoque_peca_unica | INSERT             | BEFORE        | EXECUTE FUNCTION validar_estoque_peca_unica()
+ estoque            | trg_validar_estoque_peca_unica | UPDATE             | BEFORE        | EXECUTE FUNCTION validar_estoque_peca_unica()
+ produto            | trg_validar_produto_peca_unica | UPDATE             | BEFORE        | EXECUTE FUNCTION validar_produto_peca_unica()
+(3 rows)

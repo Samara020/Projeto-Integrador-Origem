@@ -351,6 +351,26 @@
       ],
       "origem": "título"
     },
+      "backend/app/tests/error-middleware.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação do tratamento de erros do Prisma pelo middleware e da padronização das respostas HTTP."
+    },
+    "backend/app/tests/revalidacao-integridade.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação das restrições de integridade do PostgreSQL, incluindo unicidade, chaves estrangeiras, campos obrigatórios, domínios, gatilhos e idempotência de pagamento."
+    },
+    "backend/app/tests/revalidacao-produto.test.ts": {
+      "tipo": "requisito",
+      "casos": [],
+      "hu": [
+        "HU-02"
+      ],
+      "origem": "atribuição"
+    },
+    "backend/app/tests/relacionamentos-integridade.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação das restrições CHECK, ações referenciais NO ACTION e CASCADE, unicidade e chaves primárias compostas do PostgreSQL."
+    },
     "backend/app/tests/integracao-persistencia.test.ts": {
       "tipo": "requisito",
       "casos": [

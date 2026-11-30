@@ -1,0 +1,41 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/seguranca-regressao.test.ts tests/bloqueios-contrato.test.ts --verbose
+
+node.exe : PASS tests/bloqueios-contrato.test.ts
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/bloqueios-contrato.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  Contrato canônico — TC17 validação administrativa
+    √ aprovação pela rota canônica muda estado, ativa selo e registra auditoria (280 ms)
+    √ reprovação pela rota legada não concede selo e preserva auditoria (103 ms)
+    √ autorização e validação valem nos dois prefixos (102 ms)
+  Contrato canônico — TC23 painel do artesão
+    √ métricas canônicas e legadas isolam lojas e retornam recentes/vazios (205 ms)
+
+PASS tests/seguranca-regressao.test.ts (6.559 s)
+  Regressão de Segurança e Integridade (Auditoria 1 a 5)
+    Item 1 - Validação estrita no cadastro
+      √ rejeita nome apenas com espaços com status 400 (61 ms)
+      √ rejeita e-mail sem formato válido com status 400 (27 ms)
+      √ rejeita nome numérico com status 400 (26 ms)
+      √ rejeita e-mail numérico com status 400 (29 ms)
+    Item 3 - Proteção de pedido multiloja
+      √ bloqueia com 409 quando artesão mantém ENVIADO e altera rastreio de pedido com duas lojas (117 ms)
+    Item 4 - Validação estrutural de claims JWT
+      √ rejeita com 401 token sem id (51 ms)
+      √ rejeita com 401 token sem papel (27 ms)
+      √ rejeita com 401 token com id numérico (30 ms)
+      √ rejeita com 401 token com papel inexistente (28 ms)
+    Item 5 - Revogação persistente no logout e redefinição de senha
+      √ TC15 · revogação persiste entre instâncias e redefinição invalida sessões anteriores (5410 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        10.816 s
+Ran all test suites within paths "tests/seguranca-regressao.test.ts", "tests/bloqueios-contrato.test.ts".
+Codigo de saida: 0
