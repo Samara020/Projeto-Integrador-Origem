@@ -55,6 +55,73 @@ describe("Produtos - endpoints e persistência", () => {
     expect(resposta.body.itens[0].nome).toBe("Vaso Cerâmica Raízes");
   });
 
+  // Issue #10: o campo de busca promete "peça, técnica, artesão ou cidade" e o termo só
+  // era comparado com o nome da peça.
+  describe("TC03 · busca do catálogo por peça, técnica, categoria, cidade, loja e artesão", () => {
+    async function catalogoDeBusca() {
+      const ceramica = await criarCategoria("Cerâmica");
+      const literatura = await criarCategoria("Literatura");
+      const ana = await criarUsuario("ARTESAO", "Ana Lourenço");
+      const joao = await criarUsuario("ARTESAO", "João Batista");
+      const lojaDaAna = await criarLoja(ana.id, "Ateliê Barro Vivo");
+      const lojaDoJoao = await criarLoja(joao.id, "Folhetos do Agreste");
+      const vaso = await criarProduto(ceramica.id, lojaDaAna.id, { nome: "Vaso Raízes", tecnica: "Torno manual" });
+      const folheto = await criarProduto(literatura.id, lojaDoJoao.id, { nome: "A Chegada de Lampião", tecnica: "Cordel" });
+      await prisma.produto.update({ where: { id: vaso.id }, data: { origem: "Tracunhaém, PE" } });
+      await prisma.produto.update({ where: { id: folheto.id }, data: { origem: "Caruaru, PE" } });
+      return { vaso, folheto };
+    }
+
+    const nomes = async (termo: string) =>
+      (await request(app).get(`/produtos?termo=${encodeURIComponent(termo)}`).expect(200)).body.itens.map(
+        (item: { nome: string }) => item.nome,
+      );
+
+    test.each([
+      ["técnica", "cordel", ["A Chegada de Lampião"]],
+      ["técnica com mais de uma palavra", "torno manual", ["Vaso Raízes"]],
+      ["categoria sem acento", "ceramica", ["Vaso Raízes"]],
+      ["cidade sem acento", "tracunhaem", ["Vaso Raízes"]],
+      ["cidade", "Caruaru", ["A Chegada de Lampião"]],
+      ["nome do artesão", "joao batista", ["A Chegada de Lampião"]],
+      ["nome da loja", "barro vivo", ["Vaso Raízes"]],
+      ["nome da peça sem acento e em maiúsculas", "LAMPIAO", ["A Chegada de Lampião"]],
+      ["palavras de campos diferentes", "vaso tracunhaem", ["Vaso Raízes"]],
+    ])("acha a peça pela %s", async (_caso, termo, esperado) => {
+      await catalogoDeBusca();
+
+      expect(await nomes(termo)).toEqual(esperado);
+    });
+
+    test("termo comum aos dois traz os dois; palavra que não casa em lugar nenhum não traz nada", async () => {
+      await catalogoDeBusca();
+
+      expect((await nomes("PE")).sort()).toEqual(["A Chegada de Lampião", "Vaso Raízes"]);
+      expect(await nomes("vaso caruaru")).toEqual([]);
+      expect(await nomes("porcelana")).toEqual([]);
+    });
+
+    test("a busca não procura na descrição nem traz peça esgotada, pendente ou pausada", async () => {
+      const { vaso, folheto } = await catalogoDeBusca();
+      await prisma.estoque.update({ where: { produtoId: vaso.id }, data: { quantidadeDisponivel: 0 } });
+      await prisma.produto.update({ where: { id: folheto.id }, data: { pausado: true } });
+
+      // "bonito" só existe na descrição ("Um vaso bonito").
+      expect(await nomes("bonito")).toEqual([]);
+      expect(await nomes("ceramica")).toEqual([]);
+      expect(await nomes("cordel")).toEqual([]);
+    });
+
+    test("o total e a paginação contam só o que casou com o termo", async () => {
+      await catalogoDeBusca();
+
+      const resposta = await request(app).get("/produtos?termo=cordel&limite=1&pagina=1").expect(200);
+
+      expect(resposta.body).toMatchObject({ total: 1, pagina: 1, limite: 1 });
+      expect(resposta.body.itens).toHaveLength(1);
+    });
+  });
+
   test("GET /produtos filtro por categoria", async () => {
     const catCeramica = await criarCategoria("Cerâmica");
     const catBordado = await criarCategoria("Bordado");

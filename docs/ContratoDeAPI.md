@@ -345,6 +345,11 @@ Analisa e altera o status de validação de origem e autenticidade da peça.
 Retorna o catálogo de peças aprovadas e ativas com suporte a paginação e filtros combinados (`termo`, `categoria`, `tecnica`, `regiao`, `origem`, `disponivel`, `destaque`, `precoMax`, `pecaUnica`, `avaliacaoMin`, `ordenar`, `pagina`, `limite` até 50).
 *(Exemplo: `GET /produtos?termo=ceramica&categoria=Artesanato&origem=Caruaru&pagina=1&limite=10`)*
 
+> `termo` procura no nome da peça, na técnica, na categoria, na origem (cidade), no nome da
+> loja e no nome do artesão, sem diferenciar maiúscula nem acento (`ceramica` acha
+> `Cerâmica`). Com mais de uma palavra, todas precisam aparecer, em qualquer desses campos
+> (`vaso caruaru`). Não procura na descrição. Peça esgotada não aparece na busca.
+
 Rotas auxiliares públicas da vitrine: `GET /categorias`, `GET /tecnicas`, `GET /regioes` e `GET /indicadores`.
 
 *Response (200 OK):*

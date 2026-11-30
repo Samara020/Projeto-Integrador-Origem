@@ -432,7 +432,9 @@
     },
     "backend/app/tests/produtos.test.ts": {
       "tipo": "requisito",
-      "casos": [],
+      "casos": [
+        "TC03"
+      ],
       "hu": [
         "HU-02",
         "HU-03",
