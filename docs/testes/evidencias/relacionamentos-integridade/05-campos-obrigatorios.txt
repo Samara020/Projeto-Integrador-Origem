@@ -1,0 +1,112 @@
+         table_name          |            column_name             |          data_type          |              column_default
+-----------------------------+------------------------------------+-----------------------------+------------------------------------------
+ avaliacao                   | id_avaliacao                       | integer                     |
+ avaliacao                   | nota                               | smallint                    |
+ avaliacao                   | data_avaliacao                     | timestamp without time zone |
+ avaliacao                   | fk_usuario_id_usuario              | integer                     |
+ avaliacao                   | fk_produto_id_produto              | integer                     |
+ avaliacao                   | status                             | character varying           | 'PUBLICADO'::character varying
+ carrinho                    | id_carrinho                        | integer                     |
+ carrinho                    | status                             | character varying           |
+ carrinho                    | data_criacao                       | timestamp without time zone |
+ carrinho                    | fk_usuario_id_usuario              | integer                     |
+ categoria                   | id_categoria                       | integer                     |
+ categoria                   | nome                               | character varying           |
+ endereco_de_entrega         | id_endereco                        | integer                     |
+ endereco_de_entrega         | logradouro                         | character varying           |
+ endereco_de_entrega         | bairro                             | character varying           |
+ endereco_de_entrega         | cidade                             | character varying           |
+ endereco_de_entrega         | cpf                                | character                   |
+ estoque                     | id_estoque                         | integer                     |
+ estoque                     | quantidade_disponivel              | integer                     |
+ estoque                     | ponto_reposicao                    | integer                     |
+ estoque                     | fk_produto_id_produto              | integer                     |
+ historico_pedido            | id_historico                       | integer                     |
+ historico_pedido            | status                             | character varying           |
+ historico_pedido            | data                               | timestamp without time zone |
+ historico_pedido            | fk_pedido_id_pedidos               | integer                     |
+ imagem                      | id_imagem                          | integer                     |
+ imagem                      | url                                | text                        |
+ imagem                      | fk_produto_id_produto              | integer                     |
+ item_carrinho               | numero_item                        | integer                     |
+ item_carrinho               | quantidade                         | integer                     |
+ item_carrinho               | preco_unitario                     | numeric                     |
+ item_carrinho               | fk_produto_id_produto              | integer                     |
+ item_carrinho               | fk_carrinho_id_carrinho            | integer                     |
+ item_pedido                 | numero_item                        | integer                     |
+ item_pedido                 | preco_unitario                     | numeric                     |
+ item_pedido                 | subtotal                           | numeric                     |
+ item_pedido                 | quantidade                         | integer                     |
+ item_pedido                 | fk_pedido_id_pedidos               | integer                     |
+ item_pedido                 | fk_produto_id_produto              | integer                     |
+ loja                        | id_loja                            | integer                     |
+ loja                        | nome                               | character varying           |
+ loja                        | fk_usuario_id_usuario              | integer                     |
+ loja                        | tecnicas                           | jsonb                       | '[]'::jsonb
+ loja                        | certificacoes                      | jsonb                       | '[]'::jsonb
+ pagamento                   | id_pagamento                       | integer                     |
+ pagamento                   | data                               | timestamp without time zone |
+ pagamento                   | valor                              | numeric                     |
+ pagamento                   | status                             | character varying           |
+ pagamento                   | forma_pagamento                    | character varying           |
+ pagamento                   | fk_pedido_id_pedidos               | integer                     |
+ pedido                      | id_pedidos                         | integer                     |
+ pedido                      | data                               | timestamp without time zone |
+ pedido                      | status                             | character varying           |
+ pedido                      | fk_usuario_id_usuario              | integer                     |
+ pedido                      | fk_endereco_de_entrega_id_endereco | integer                     |
+ pedido                      | valor_frete                        | numeric                     | 0
+ personalizacao              | id_personalizacao                  | integer                     |
+ personalizacao              | fk_usuario_id_usuario              | integer                     |
+ personalizacao              | fk_produto_id_produto              | integer                     |
+ personalizacao              | mensagem                           | text                        |
+ personalizacao              | status                             | character varying           | 'ENVIADA'::character varying
+ personalizacao              | prazo_adicional_dias               | integer                     | 0
+ personalizacao              | preco_adicional                    | numeric                     | 0
+ personalizacao              | criado_em                          | timestamp without time zone | now()
+ produto                     | id_produto                         | integer                     |
+ produto                     | nome                               | character varying           |
+ produto                     | tecnica                            | character varying           |
+ produto                     | preco                              | numeric                     |
+ produto                     | origem                             | character varying           |
+ produto                     | modalidade_producao                | character varying           |
+ produto                     | peca_unica                         | boolean                     |
+ produto                     | fk_loja_id_loja                    | integer                     |
+ produto                     | fk_categoria_id_categoria          | integer                     |
+ produto                     | pausado                            | boolean                     | false
+ produto                     | excluido                           | boolean                     | false
+ produto                     | status_validacao                   | character varying           | 'APROVADA'::character varying
+ produto                     | selo_ativo                         | boolean                     | false
+ produto                     | peso                               | numeric                     | 0
+ recuperacao_senha           | id_recuperacao                     | integer                     |
+ recuperacao_senha           | fk_usuario_id_usuario              | integer                     |
+ recuperacao_senha           | token_hash                         | character                   |
+ recuperacao_senha           | expira_em                          | timestamp without time zone |
+ recuperacao_senha           | criado_em                          | timestamp without time zone | now()
+ sessoes_invalidadas_usuario | usuario_id                         | character varying           |
+ sessoes_invalidadas_usuario | invalidado_ate                     | bigint                      |
+ sessoes_invalidadas_usuario | versao_sessao                      | integer                     | 1
+ tentativa_login             | email                              | character varying           |
+ tentativa_login             | tentativas                         | integer                     | 0
+ tentativa_login             | atualizado_em                      | timestamp without time zone | now()
+ ticket                      | id_ticket                          | integer                     |
+ ticket                      | fk_usuario_id_usuario              | integer                     |
+ ticket                      | assunto                            | character varying           |
+ ticket                      | status                             | character varying           | 'TRIAGEM_INTELIGENTE'::character varying
+ ticket                      | prioridade                         | character varying           | 'NORMAL'::character varying
+ ticket                      | criado_em                          | timestamp without time zone | now()
+ ticket                      | atualizado_em                      | timestamp without time zone | now()
+ ticket_mensagem             | id_mensagem                        | integer                     |
+ ticket_mensagem             | fk_ticket_id_ticket                | integer                     |
+ ticket_mensagem             | autor                              | character varying           |
+ ticket_mensagem             | texto                              | text                        |
+ ticket_mensagem             | sugestoes                          | jsonb                       | '[]'::jsonb
+ ticket_mensagem             | criado_em                          | timestamp without time zone | now()
+ tokens_revogados            | token_hash                         | character varying           |
+ tokens_revogados            | expira_em                          | bigint                      |
+ usuario                     | id_usuario                         | integer                     |
+ usuario                     | nome                               | character varying           |
+ usuario                     | email                              | character varying           |
+ usuario                     | senha                              | character varying           |
+ usuario                     | usuario_tipo                       | character varying           |
+(109 rows)

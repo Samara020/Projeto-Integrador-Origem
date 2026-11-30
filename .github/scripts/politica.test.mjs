@@ -22,7 +22,7 @@ import {
 } from "../../scripts/metricas.mjs";
 import { avisoDeNavegador, ehChrome, navegadorDoE2E } from "../../scripts/navegador-e2e.mjs";
 import { classificar, resumo as resumoDaInstabilidade } from "../../scripts/instabilidade.mjs";
-import { duplicacoes, verificarBacklog, verificarCriticos, verificarRastreabilidade } from "./gestao-testes.mjs";
+import { duplicacoes, ehArquivoDeTeste, verificarBacklog, verificarCriticos, verificarRastreabilidade } from "./gestao-testes.mjs";
 
 test("E2E usa o Chrome da esteira quando E2E_BROWSER não é informado", () => {
   assert.equal(navegadorDoE2E({}), "chrome");
@@ -369,4 +369,34 @@ test("backlog: caso automatizado precisa ter o identificador no título de cada 
   assert.match(verificarBacklog([item("Automatizado (a.cy.js, b.test.ts: TC01)")], arquivos)[0], /b\.test\.ts automatiza o caso, mas nenhum título do arquivo tem TC01/);
   assert.match(verificarBacklog([item("Automatizado (c.cy.js: TC01)")], arquivos)[0], /cita c\.cy\.js, que não existe/);
   assert.match(verificarBacklog([item("Automatizado")], arquivos)[0], /sem arquivo citado/);
+});
+
+test("rastreabilidade: reconhece arquivos de teste em caminhos Windows e POSIX", () => {
+  const validos = [
+    "modulo-ia/tests/test_api.py",
+    "modulo-ia\\tests\\test_api.py",
+    "modulo-ia/tests_dados/test_catalogo.py",
+    "modulo-ia\\tests_dados\\test_catalogo.py",
+    "backend/app/tests/produtos.test.ts",
+    "backend\\app\\tests\\produtos.test.ts",
+    "e2e/cypress/e2e/compra.cy.js",
+    "e2e\\cypress\\e2e\\compra.cy.js"
+  ];
+
+  const invalidos = [
+    "modulo-ia/tests/conftest.py",
+    "modulo-ia\\tests\\conftest.py",
+    "modulo-ia/app/catalog.py",
+    "modulo-ia\\app\\catalog.py",
+    "backend/app/src/produto.ts",
+    "backend\\app\\src\\produto.ts"
+  ];
+
+  for (const caminho of validos) {
+    assert.equal(ehArquivoDeTeste(caminho), true, caminho);
+  }
+
+  for (const caminho of invalidos) {
+    assert.equal(ehArquivoDeTeste(caminho), false, caminho);
+  }
 });

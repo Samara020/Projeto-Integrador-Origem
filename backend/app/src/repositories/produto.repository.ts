@@ -84,6 +84,34 @@ const mediaDe = (notas: { nota: number; status?: string }[]): number => {
   return Math.round((validas.reduce((s, n) => s + n.nota, 0) / validas.length) * 10) / 10;
 };
 
+/** Minúsculas e sem acento: "Cerâmica" e "ceramica" passam a casar. */
+const semAcento = (texto: unknown): string =>
+  String(texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * Busca do catálogo. O campo da tela promete "peça, técnica, artesão ou cidade": o termo é
+ * procurado no nome da peça, na técnica, na categoria, na origem, no nome da loja e no nome
+ * do artesão, sem diferenciar maiúscula nem acento. Com mais de uma palavra, todas precisam
+ * aparecer, em qualquer um desses campos ("vaso caruaru").
+ */
+export const casaComOTermo = (
+  produto: {
+    nome?: string | null;
+    tecnica?: string | null;
+    origem?: string | null;
+    categoria?: { nome?: string | null } | null;
+    loja?: { nome?: string | null; usuario?: { nome?: string | null } | null } | null;
+  },
+  termo: string,
+): boolean => {
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return true;
+  const onde = semAcento(
+    [produto.nome, produto.tecnica, produto.categoria?.nome, produto.origem, produto.loja?.nome, produto.loja?.usuario?.nome].join(" \n "),
+  );
+  return palavras.every((palavra) => onde.includes(palavra));
+};
+
 export const produtoRepository = {
   async listar(filtros: FiltrosProduto): Promise<[number, any[]]> {
     const onde: Record<string, unknown> = {
@@ -99,8 +127,8 @@ export const produtoRepository = {
     }
 
     if (filtros.termo) {
-      onde.nome = { contains: filtros.termo, mode: "insensitive" };
-      // Busca de produtos não exibe produtos esgotados/vendidos
+      // O termo é conferido em memória, logo abaixo (casaComOTermo): o banco não compara
+      // sem acento. Busca de produtos não exibe produtos esgotados/vendidos.
       onde.estoque = { quantidadeDisponivel: { gt: 0 } };
     }
     if (filtros.destaque) {
@@ -135,7 +163,8 @@ export const produtoRepository = {
       include: { ...inclusaoPadrao, imagens: { take: 1 } },
     });
 
-    let filtrados = produtos.map((produto) => ({
+    const termo = filtros.termo;
+    let filtrados = (termo ? produtos.filter((produto) => casaComOTermo(produto, termo)) : produtos).map((produto) => ({
       produto,
       media: mediaDe(produto.avaliacoes),
     }));

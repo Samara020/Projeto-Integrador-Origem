@@ -98,7 +98,7 @@ model Produto {
   enviadoEm              DateTime? @map("enviado_em") @db.Timestamp(6)
   decididoEm             DateTime? @map("decidido_em") @db.Timestamp(6)
   decididoPorId          Int?      @map("decidido_por_id")
-  decididoPor            Usuario?  @relation("ProdutoDecididoPor", fields: [decididoPorId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_produto_decidido_por")
+  decididoPor            Usuario?  @relation("ProdutoDecididoPor", fields: [decididoPorId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "produto_decidido_por_id_fkey")
   sku                    String?   @map("sku")
   material               String?   @db.Text
   dimensoes              String?   @db.Text
@@ -263,8 +263,8 @@ model Ticket {
   status      String   @default("TRIAGEM_INTELIGENTE") @db.VarChar(30)
   prioridade  String   @default("NORMAL") @db.VarChar(20)
   categoria   String?  @db.VarChar(30)
-  criadoEm    DateTime @map("criado_em") @default(now())
-  atualizadoEm DateTime @map("atualizado_em") @default(now())
+  criadoEm    DateTime @map("criado_em") @default(now()) @db.Timestamp(6)
+  atualizadoEm DateTime @map("atualizado_em") @default(now()) @db.Timestamp(6)
 
   usuario    Usuario         @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_ticket_usuario")
   mensagens  TicketMensagem[]
@@ -280,7 +280,7 @@ model TicketMensagem {
   texto     String   @db.Text
   categoria String?  @db.VarChar(30)
   sugestoes Json     @default("[]")
-  criadoEm  DateTime @map("criado_em") @default(now())
+  criadoEm  DateTime @map("criado_em") @default(now()) @db.Timestamp(6)
 
   ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_ticket_mensagem_ticket")
 
@@ -300,7 +300,7 @@ model Personalizacao {
   status            String   @default("ENVIADA") @db.VarChar(20)
   prazoAdicionalDias Int     @default(0) @map("prazo_adicional_dias")
   precoAdicional    Decimal  @default(0) @db.Decimal(10, 2) @map("preco_adicional")
-  criadoEm          DateTime @map("criado_em") @default(now())
+  criadoEm          DateTime @map("criado_em") @default(now()) @db.Timestamp(6)
 
   usuario  Usuario   @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_personalizacao_usuario")
   produto  Produto   @relation(fields: [produtoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_personalizacao_produto")
@@ -314,9 +314,9 @@ model RecuperacaoSenha {
   id         Int       @id(map: "pk_recuperacao_senha") @default(autoincrement()) @map("id_recuperacao")
   usuarioId  Int       @map("fk_usuario_id_usuario")
   tokenHash  String    @unique(map: "uq_recuperacao_token") @map("token_hash") @db.Char(64)
-  expiraEm   DateTime  @map("expira_em")
-  usadoEm    DateTime? @map("usado_em")
-  criadoEm   DateTime  @map("criado_em") @default(now())
+  expiraEm   DateTime  @map("expira_em") @db.Timestamp(6)
+  usadoEm    DateTime? @map("usado_em") @db.Timestamp(6)
+  criadoEm   DateTime  @map("criado_em") @default(now()) @db.Timestamp(6)
 
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_recuperacao_usuario")
 

@@ -1,0 +1,25 @@
+       constraint_name        | update_rule | delete_rule
+------------------------------+-------------+-------------
+ fk_avaliacao_produto         | NO ACTION   | NO ACTION
+ fk_avaliacao_usuario         | NO ACTION   | NO ACTION
+ fk_carrinho_usuario          | NO ACTION   | NO ACTION
+ fk_estoque_produto           | NO ACTION   | NO ACTION
+ fk_historico_pedido          | NO ACTION   | NO ACTION
+ fk_imagem_produto            | NO ACTION   | NO ACTION
+ fk_item_carrinho_carrinho    | NO ACTION   | NO ACTION
+ fk_item_carrinho_produto     | NO ACTION   | NO ACTION
+ fk_item_pedido_pedido        | NO ACTION   | NO ACTION
+ fk_item_pedido_produto       | NO ACTION   | NO ACTION
+ fk_loja_usuario              | NO ACTION   | NO ACTION
+ fk_pagamento_pedido          | NO ACTION   | NO ACTION
+ fk_pedido_endereco           | NO ACTION   | NO ACTION
+ fk_pedido_usuario            | NO ACTION   | NO ACTION
+ fk_personalizacao_produto    | NO ACTION   | NO ACTION
+ fk_personalizacao_usuario    | NO ACTION   | NO ACTION
+ fk_produto_categoria         | NO ACTION   | NO ACTION
+ fk_produto_loja              | NO ACTION   | NO ACTION
+ fk_recuperacao_usuario       | NO ACTION   | NO ACTION
+ fk_ticket_mensagem_ticket    | NO ACTION   | CASCADE
+ fk_ticket_usuario            | NO ACTION   | NO ACTION
+ produto_decidido_por_id_fkey | NO ACTION   | NO ACTION
+(22 rows)
