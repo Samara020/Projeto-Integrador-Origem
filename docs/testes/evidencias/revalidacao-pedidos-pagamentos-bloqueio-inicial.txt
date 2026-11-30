@@ -1,0 +1,48 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/pedidos.test.ts tests/pagamento-auth.unit.test.ts --verbose
+
+node.exe : FAIL tests/pedidos.test.ts
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (FAIL tests/pedidos.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  ΓùÅ Test suite failed to run
+
+    DATABASE_URL_TEST nao pode ser igual a DATABASE_URL: os testes apagam os dados.
+
+    [0m [90m  9 |[39m   )[33m;[39m
+     [90m 10 |[39m }
+    [31m[1m>[22m[39m[90m 11 |[39m [36mif[39m (urlTeste [33m===[39m process[33m.[39menv[33m.[39m[33mDATABASE_URL[39m) {
+     [90m    |[39m           [31m[1m^[22m[39m
+     [90m 12 |[39m   [36mthrow[39m [36mnew[39m [33mError[39m([32m"DATABASE_URL_TEST nao pode ser igual a DATABASE_URL: os testes apagam os
+dados."[39m)[33m;[39m
+     [90m 13 |[39m }
+     [90m 14 |[39m process[33m.[39menv[33m.[39m[33mDATABASE_URL[39m [33m=[39m urlTeste[33m;[39m[0m
+
+      at Object.<anonymous> (tests/env.ts:11:11)
+
+FAIL tests/pagamento-auth.unit.test.ts
+  ΓùÅ Test suite failed to run
+
+    DATABASE_URL_TEST nao pode ser igual a DATABASE_URL: os testes apagam os dados.
+
+    [0m [90m  9 |[39m   )[33m;[39m
+     [90m 10 |[39m }
+    [31m[1m>[22m[39m[90m 11 |[39m [36mif[39m (urlTeste [33m===[39m process[33m.[39menv[33m.[39m[33mDATABASE_URL[39m) {
+     [90m    |[39m           [31m[1m^[22m[39m
+     [90m 12 |[39m   [36mthrow[39m [36mnew[39m [33mError[39m([32m"DATABASE_URL_TEST nao pode ser igual a DATABASE_URL: os testes apagam os
+dados."[39m)[33m;[39m
+     [90m 13 |[39m }
+     [90m 14 |[39m process[33m.[39menv[33m.[39m[33mDATABASE_URL[39m [33m=[39m urlTeste[33m;[39m[0m
+
+      at Object.<anonymous> (tests/env.ts:11:11)
+
+Test Suites: 2 failed, 2 total
+Tests:       0 total
+Snapshots:   0 total
+Time:        2.059 s
+Ran all test suites within paths "tests/pedidos.test.ts", "tests/pagamento-auth.unit.test.ts".
+Codigo de saida: 1

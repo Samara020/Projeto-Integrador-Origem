@@ -1,0 +1,44 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/revalidacao-produto.test.ts tests/error-middleware.unit.test.ts tests/revalidacao-integridade.test.ts --verbose
+
+node.exe : PASS tests/revalidacao-integridade.test.ts
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/reva...gridade.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  Revalidacao das regras de integridade do PostgreSQL
+    √ UNIQUE rejeita email duplicado (82 ms)
+    √ FOREIGN KEY rejeita referencia inexistente (43 ms)
+    √ NOT NULL rejeita campo obrigatorio nulo (54 ms)
+    √ CHECK rejeita preco negativo (62 ms)
+    √ CHECK rejeita estoque negativo (64 ms)
+    √ CHECK rejeita CPF com formato invalido (39 ms)
+    √ CHECK rejeita subtotal inconsistente (65 ms)
+    √ CHECK rejeita quantidade de item igual a zero (66 ms)
+    √ TRIGGER impede estoque superior a um para peca unica (57 ms)
+    √ TRIGGER impede transformar produto com estoque elevado em peca unica (50 ms)
+    √ indice UNIQUE rejeita chave de idempotencia duplicada (68 ms)
+    √ indice UNIQUE permite multiplas chaves de idempotencia nulas (69 ms)
+    √ atualizacao de registro inexistente retorna P2025 (37 ms)
+
+PASS tests/revalidacao-produto.test.ts
+  Revalidacao da persistencia de Produto
+    √ atualiza e persiste os oito campos de Produto no PostgreSQL (203 ms)
+    √ atualizacao parcial preserva os oito campos anteriormente gravados (107 ms)
+
+PASS tests/error-middleware.unit.test.ts
+  Middleware de tratamento de erros de persistencia
+    √ trata o erro Prisma P2002 com HTTP 409 (12 ms)
+    √ trata o erro Prisma P2003 com HTTP 400 (6 ms)
+    √ trata o erro Prisma P2025 com HTTP 404 (5 ms)
+    √ erro inesperado retorna HTTP 500 sem expor detalhes internos (6 ms)
+
+Test Suites: 3 passed, 3 total
+Tests:       19 passed, 19 total
+Snapshots:   0 total
+Time:        5.706 s
+Ran all test suites within paths "tests/revalidacao-produto.test.ts", "tests/error-middleware.unit.test.ts", "tests/revalidacao-integridade.test.ts".
+Codigo de saida: 0

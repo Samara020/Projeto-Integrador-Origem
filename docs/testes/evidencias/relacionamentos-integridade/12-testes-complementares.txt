@@ -1,0 +1,36 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --runTestsByPath tests/relacionamentos-integridade.test.ts --verbose --no-colors
+
+PASS tests/relacionamentos-integridade.test.ts
+  Relacionamentos e regras complementares de integridade
+    √ CHECK rejeita tipo de usuario invalido (69 ms)
+    √ CHECK rejeita modalidade de producao invalida (61 ms)
+    √ CHECK rejeita status de validacao invalido (45 ms)
+    √ CHECK rejeita peso negativo (49 ms)
+    √ CHECK rejeita prazo de producao negativo (40 ms)
+    √ CHECK rejeita capacidade de producao negativa (43 ms)
+    √ CHECK rejeita incoerencia entre modalidade e peca unica (54 ms)
+    √ CHECK rejeita valor de frete negativo (90 ms)
+    √ CHECK rejeita prazo adicional negativo (62 ms)
+    √ CHECK rejeita preco adicional negativo (43 ms)
+    √ CHECK rejeita ponto de reposicao negativo (42 ms)
+    √ CHECK rejeita preco negativo no item do carrinho (48 ms)
+    √ CHECK rejeita quantidade zero no item do carrinho (47 ms)
+    √ CHECK rejeita preco negativo no item do pedido (61 ms)
+    √ CHECK rejeita valor de pagamento negativo (53 ms)
+    √ CHECK rejeita nota de avaliacao fora do intervalo (88 ms)
+    √ ON DELETE NO ACTION impede exclusao de usuario referenciado (38 ms)
+    √ ON UPDATE NO ACTION impede alteracao de chave referenciada (30 ms)
+    √ ON DELETE CASCADE remove mensagens do ticket excluido (37 ms)
+    √ UNIQUE impede dois carrinhos para o mesmo usuario (43 ms)
+    √ UNIQUE impede dois estoques para o mesmo produto (39 ms)
+    √ UNIQUE impede token de recuperacao duplicado (30 ms)
+    √ PRIMARY KEY composta impede item duplicado no carrinho (51 ms)
+    √ PRIMARY KEY composta impede item duplicado no pedido (69 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       24 passed, 24 total
+Snapshots:   0 total
+Time:        3.731 s
+Ran all test suites within paths "tests/relacionamentos-integridade.test.ts".

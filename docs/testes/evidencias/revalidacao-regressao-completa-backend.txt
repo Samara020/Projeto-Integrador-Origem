@@ -1,0 +1,323 @@
+
+> @origem/backend@1.0.0 test
+> jest --runInBand --verbose
+
+node.exe : PASS tests/produto-service.unit.test.ts
+No linha:1 caractere:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/produto-service.unit.test.ts:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+  produtoService (testes unitários puros sem banco de dados)
+    √ listarPeloArtesao calcula contagens exclusivas com base nos campos pausado e estoque do banco (4 ms)
+    √ atualizarEstoque com pausa persiste pausado no repositório de forma atômica (1 ms)
+    √ atualizarEstoque rejeita quantidade inválida sem executar nenhuma escrita de pausa ou estoque (11 ms)
+    √ atualizarEstoque rejeita violação de peça única sem executar nenhuma escrita
+    √ inativar executa exclusão lógica quando há pedidos vinculados
+    √ inativar executa exclusão física quando não há pedidos vinculados (1 ms)
+  produtoService - persistência de campos F1 (mocks, sem banco de dados)
+    √ criar envia campos F1 ao repository e devolve sku gravado, nao default inventado (2 ms)
+    √ criar sem sku informado devolve o sku gravado pelo repository (gerado), nao ecoa campo ausente
+    √ atualizar envia campos F1 para o repository (1 ms)
+    √ buscarPorId devolve valores reais persistidos, sem defaults vazios (1 ms)
+    √ listar devolve campos F1 dos produtos do banco (1 ms)
+    √ listarPeloArtesao devolve sku gravado no banco, nao skuDe inventado (1 ms)
+    √ listarPendentes devolve informacoesOrigem e certificado reais do banco
+    √ listar repassa o filtro origem ao repositório (HU-06)
+    √ validar rejeita reprovação sem justificativa sem persistir alteração (HU-03) (1 ms)
+    √ validar rejeita status fora do contrato sem consultar ou gravar (HU-03) (1 ms)
+    √ validar aprova com selo ativo e reprova com justificativa mantendo selo inativo (HU-03)
+
+PASS tests/aed-buscas.test.ts
+  TabelaHash (encadeamento separado, rehash)
+    √ inserir e buscar valores por chave (1 ms)
+    √ inserir chave existente atualiza o valor sem aumentar o tamanho
+    √ contem retorna true para chaves existentes e false para inexistentes
+    √ busca de chave inexistente retorna null
+    √ remover remove chave existente e retorna true
+    √ remover chave inexistente retorna false
+    √ chaves e valores retornam todos os itens inseridos
+    √ fator de carga e tamanho refletem o preenchimento
+    √ forca colisoes com muitas chaves e todas permanecem recuperaveis (2 ms)
+    √ rehash automatico quando fator de carga ultrapassa 0.75 (1 ms)
+    √ rehash preserve dados apos remocoes e reinsercoes (1 ms)
+    √ tabela com chaves numericas
+  ArvoreBinariaBusca (BST)
+    √ insercao desordenada e percurso em-ordem estritamente ordenado (1 ms)
+    √ arvore vazia estaVazia true e tamanho zero (1 ms)
+    √ busca de elementos existentes e inexistentes
+    √ busca com criterio e comparadorChave personalizado em objetos (1 ms)
+    √ minimo e maximo
+    √ minimo e maximo em arvore vazia retornam null
+    √ percurso pre-ordem e pos-ordem
+    √ altura da arvore
+    √ remocao de no sem filhos (folha) (1 ms)
+    √ remocao de no com um filho
+    √ remocao de no com dois filhos (1 ms)
+    √ remocao de raiz em arvore com um no
+    √ remocao de chave inexistente retorna false
+  Busca Binaria (iterativa e recursiva)
+    √ array com numero impar de elementos encontra no meio (1 ms)
+    √ array com numero par de elementos
+    √ primeiro e ultimo elementos (1 ms)
+    √ elemento ausente retorna encontrado falso
+    √ array de um unico elemento presente e ausente
+    √ array vazio
+    √ versao recursiva equivale a iterativa (1 ms)
+    √ numero de comparacoes e menor ou igual a log2(n) + 1 (3 ms)
+
+PASS tests/auth.test.ts (15.737 s)
+  Autenticação - cadastro e login
+    POST /auth/register
+      √ deve cadastrar um comprador com senha criptografada (1017 ms)
+      √ deve cadastrar um artesão (511 ms)
+      √ deve cadastrar administrador com convite válido (482 ms)
+      √ não deve cadastrar administrador com convite inválido (29 ms)
+      √ não deve cadastrar administrador sem convite (26 ms)
+      √ não deve cadastrar e-mail duplicado (479 ms)
+      √ não deve aceitar senha com menos de oito caracteres (40 ms)
+      √ não deve aceitar e-mail com formato inválido (25 ms)
+      √ não deve aceitar papel inválido (24 ms)
+    POST /auth/login
+      √ deve realizar login com credenciais corretas (925 ms)
+      √ deve rejeitar senha incorreta (929 ms)
+      √ deve rejeitar e-mail inexistente (483 ms)
+      √ deve aceitar e-mail com letras maiúsculas (940 ms)
+      √ TC11 · bloqueia temporariamente com 429 após 5 tentativas inválidas e libera após expiração (3314 ms)
+      √ TC11 · login bem-sucedido antes do limite zera o contador de falhas (3695 ms)
+    Migração de senhas antigas
+      √ deve converter senha antiga em hash após login bem-sucedido (941 ms)
+      √ não deve alterar senha antiga quando a senha informada estiver incorreta (45 ms)
+    Logout e invalidação de token
+      √ deve revogar o token no logout e bloquear requisições seguintes com 401 (943 ms)
+
+PASS tests/recomendacoes.unit.test.ts
+  Integração de recomendações (Backend <-> Módulo de IA)
+    √ solicita recomendações à IA com catálogo real, X-API-Key e hidrata motivos válidos (5 ms)
+    √ respeita lista vazia retornada pela IA sem inventar itens sem relação (RF-11) (1 ms)
+    √ aplica baseline local coerente com pesos e disponibilidade quando IA retorna 503 (2 ms)
+    √ aplica baseline local quando há erro de rede/timeout ao chamar IA (14 ms)
+    √ retorna lista vazia para produto de referência inexistente (1 ms)
+    √ controller GET /produtos/recomendacoes expõe X-Recomendacao-Fonte e contrato JSON (2 ms)
+
+PASS tests/aed-estruturas.test.ts
+  ListaEncadeada (duplamente encadeada)
+    √ inicia vazia com tamanho zero (1 ms)
+    √ adicionarNoInicio e adicionarNoFim mantêm a ordem
+    √ obter retorna o elemento pelo indice (1 ms)
+    √ removerDoInicio e removerDoFim removem nas extremidades (1 ms)
+    √ removerDoInicio/Fim em lista vazia retorna null
+    √ removerPorId remove o primeiro que satisfaz o criterio (1 ms)
+    √ inserirOrdenado ordena por comparador (prioridade)
+    √ limpar esvazia a lista
+  Fila (FIFO, nos encadeados)
+    √ inicia vazia
+    √ enfileirar e desenfileirar respeitam FIFO
+    √ desenfileirar e espiar em fila vazia retornam null
+    √ paraArray retorna os itens em ordem de entrada
+  Pilha (LIFO, nos encadeados)
+    √ inicia vazia (1 ms)
+    √ empilhar e desempilhar respeitam LIFO
+    √ desempilhar e topo em pilha vazia retornam null (1 ms)
+    √ paraArray retorna do topo para a base
+  GerenciadorEstoque
+    √ cadastrarProduto ordena por prioridade de saida/validade (1 ms)
+    √ listarEstoque retorna os produtos cadastrados (1 ms)
+    √ solicitarPedido enfileira e listarFilaPedidos lista em ordem
+    √ processarProximoPedido processa FIFO e da baixa (1 ms)
+    √ darBaixaEstoque reduz o estoque e retorna false se insuficiente (1 ms)
+    √ reporEstoque aumenta o estoque (1 ms)
+    √ desfazerUltimaOperacao inverte a ultima baixa (LIFO) (1 ms)
+    √ cadastrarProduto atualiza produto ja existente (1 ms)
+
+PASS tests/auth-permissoes.test.ts
+  Autorização e permissões por perfil
+    Autenticação
+      √ deve retornar 401 quando não houver token (52 ms)
+      √ deve retornar 401 quando o token for inválido (39 ms)
+      √ TC15 · deve retornar 401 quando o token estiver expirado (29 ms)
+    Permissões de artesão
+      √ deve permitir acesso ao artesão (36 ms)
+      √ deve bloquear comprador (28 ms)
+      √ deve bloquear administrador (27 ms)
+    Permissões de comprador
+      √ deve bloquear artesão (28 ms)
+      √ deve bloquear administrador (38 ms)
+      √ deve permitir acesso ao comprador (52 ms)
+    Permissões de administrador
+      √ deve bloquear comprador (39 ms)
+      √ deve bloquear artesão (32 ms)
+      √ deve permitir acesso ao administrador (40 ms)
+
+PASS tests/pedido-service.unit.test.ts
+  pedidoService (testes unitários puros sem banco de dados)
+    √ listarPorUsuario numera pedidos de qualquer página contando o histórico completo do comprador (2 ms)
+    √ listarPorUsuario delega data e id ao repositório para manter a contagem determinística (1 ms)
+    √ buscarDoComprador continua consultando pelo id global e pelo usuarioId (1 ms)
+
+PASS tests/admin-def04.test.ts
+  TC24 / DEF04 · listagens completas de usuários e artesãos no painel admin
+    √ expõe todos os cadastros, inclusive artesão fora dos 10 recentes, sem credenciais (150 ms)
+    √ mantém o painel restrito a administrador autenticado (83 ms)
+
+PASS tests/artesaos.test.ts
+  Artesãos - endpoints de perfil
+    √ GET /artesaos/artesao/perfil retorna o perfil do artesão autenticado (88 ms)
+    √ GET /artesao/perfil retorna o perfil via rota direta do contrato (46 ms)
+    √ GET /artesaos/:id/perfil retorna o perfil público de um artesão (47 ms)
+
+PASS tests/pedido-repository.unit.test.ts
+  pedidoRepository.contarAtePedidoPorUsuario (teste unitário puro sem banco)
+    √ conta pedidos anteriores do mesmo comprador sem filtrar status (2 ms)
+
+PASS tests/integracao-persistencia.test.ts
+  Regressões da integração real e persistência
+    √ perfil e senha são do administrador autenticado e persistem; senha atual errada é negada (638 ms)
+    √ primeiro perfil do artesão preserva biografia, região, técnicas, redes e configuração de envio (92 ms)
+    √ ticket, mensagens e estado persistem e outro usuário não os consulta nem altera (143 ms)
+    √ personalização é gravada e listada exclusivamente para seu comprador (103 ms)
+    √ TC15 · token de recuperação é de uso único inclusive em duas requisições simultâneas (1472 ms)
+    √ duas confirmações simultâneas do carrinho geram um pedido e cobram o frete do servidor (171 ms)
+    √ pagamentos concorrentes criam um único pagamento e histórico de aprovação (143 ms)
+
+PASS tests/seguranca-regressao.test.ts (6.151 s)
+  Regressão de Segurança e Integridade (Auditoria 1 a 5)
+    Item 1 - Validação estrita no cadastro
+      √ rejeita nome apenas com espaços com status 400 (63 ms)
+      √ rejeita e-mail sem formato válido com status 400 (30 ms)
+      √ rejeita nome numérico com status 400 (27 ms)
+      √ rejeita e-mail numérico com status 400 (26 ms)
+    Item 3 - Proteção de pedido multiloja
+      √ bloqueia com 409 quando artesão mantém ENVIADO e altera rastreio de pedido com duas lojas (119 ms)
+    Item 4 - Validação estrutural de claims JWT
+      √ rejeita com 401 token sem id (52 ms)
+      √ rejeita com 401 token sem papel (25 ms)
+      √ rejeita com 401 token com id numérico (25 ms)
+      √ rejeita com 401 token com papel inexistente (24 ms)
+    Item 5 - Revogação persistente no logout e redefinição de senha
+      √ TC15 · revogação persiste entre instâncias e redefinição invalida sessões anteriores (5375 ms)
+
+PASS tests/pedidos.test.ts
+  Pedidos - criacao, consulta, validacoes e persistencia
+    Criação de Pedidos (Checkout)
+      √ TC10 · POST /pedidos/checkout cria pedido, itens, historico e baixa estoque no banco (252 ms)
+      √ POST /pedidos/checkout com estoque insuficiente retorna erro 409 e nao cria pedido nem altera estoque (150 ms)
+      √ POST /pedidos/checkout com carrinho vazio retorna erro 400 padronizado (57 ms)
+      √ POST /pedidos/checkout valida campos obrigatorios e CEP invalido (78 ms)
+      √ POST /pedidos/checkout sem autenticação retorna 401 padronizado (48 ms)
+    Consulta de Pedidos
+      √ TC22 · GET /comprador/pedidos lista historico do comprador autenticado (70 ms)
+      √ TC22 · GET /pedidos/:id consulta detalhes de um pedido especifico do comprador (69 ms)
+      √ TC22 · GET /pedidos/:id de outro usuario retorna 404 padronizado (64 ms)
+      √ TC22 · GET /artesao/pedidos lista pedidos contendo itens da loja do artesao (70 ms)
+    Pagamento de Pedidos
+      √ POST /pagamentos processa pagamento com sucesso e atualiza pedido para PAGO (105 ms)
+      √ POST /pagamentos com cartao exige token do cartao (63 ms)
+      √ POST /pagamentos em pedido ja pago retorna 400 padronizado (88 ms)
+      √ TC21 · RN33 · pagamento recusado cancela pedido, persiste motivo e libera reserva de peça única (185 ms)
+      √ TC21 · RN33 · pagamento expirado libera reserva de estoque uma única vez (99 ms)
+      √ TC21 · RN38 · eventos repetidos e simultâneos com a mesma Idempotency-Key não duplicam pagamento nem histórico (155 ms)
+      √ TC21 · RN33/RN38 · recusa concorrente com mesma Idempotency-Key repõe estoque uma única vez (143 ms)
+    Atualização de Status de Pedido pelo Artesão
+      √ TC07 · PUT /artesao/pedidos/:id/status atualiza status para ENVIADO com codigo de rastreio (102 ms)
+      √ TC07 · PUT /artesao/pedidos/:id/status para ENVIADO sem codigo de rastreio retorna 400 (78 ms)
+      √ TC07 · PUT /artesao/pedidos/:id/status para CANCELADO restaura estoque no banco (122 ms)
+      √ duas solicitacoes simultaneas de cancelamento repõem o estoque uma unica vez (104 ms)
+      √ TC07 · transicao concorrente nao reabre pedido depois do cancelamento e da reposicao (112 ms)
+      √ TC07 · Pedido multiloja nao pode ter status alterado globalmente (151 ms)
+      √ checkout relê quantidade e preço após aguardar o lock do carrinho (233 ms)
+    Respostas de erro padronizadas e seguranca
+      √ Acesso a rota inexistente retorna 404 padronizado { mensagem } (59 ms)
+      √ Comprador tentando acessar rota de artesao recebe 403 padronizado (44 ms)
+
+PASS tests/bloqueios-contrato.test.ts
+  Contrato canônico — TC17 validação administrativa
+    √ aprovação pela rota canônica muda estado, ativa selo e registra auditoria (188 ms)
+    √ reprovação pela rota legada não concede selo e preserva auditoria (110 ms)
+    √ autorização e validação valem nos dois prefixos (84 ms)
+  Contrato canônico — TC23 painel do artesão
+    √ métricas canônicas e legadas isolam lojas e retornam recentes/vazios (180 ms)
+
+PASS tests/pagamento-auth.unit.test.ts
+  pagamentoService (unitário — RN33 e RN38)
+    √ aprova pagamento válido e retorna status HTTP 200 (2 ms)
+    √ RN33 · recusa pagamento com token recusado, cancela pedido e solicita liberação de reserva (1 ms)
+    √ RN33 · pagamento expirado solicita liberação de reserva e retorna 402 (1 ms)
+    √ RN38 · encaminha chave de idempotência mesmo com pedido já PAGO para permitir replay seguro
+    √ rejeita pedido já pago com 400 quando não há chave de idempotência (1 ms)
+  authService.login (unitário — TC11 limite de tentativas)
+    √ bloqueia imediatamente com 429 e Retry-After quando conta está em janela de bloqueio (1 ms)
+    √ registra falha em tentativa com senha incorreta e responde 401 (1 ms)
+    √ limpa histórico de tentativas após login válido (478 ms)
+    √ permite login após expiração do bloqueio temporário (447 ms)
+
+PASS tests/produtos-posse.test.ts
+  Produtos - posse da peça pelo artesão
+    PUT /produtos/:id
+      √ dona da peça consegue atualizar (146 ms)
+      √ artesã de outra loja recebe 403 (77 ms)
+      √ peça inexistente retorna 404 (60 ms)
+    DELETE /produtos/:id
+      √ dona da peça consegue inativar (95 ms)
+      √ artesã de outra loja recebe 403 (61 ms)
+      √ peça inexistente retorna 404 (62 ms)
+    PUT /produtos/artesao/pecas/:id/estoque
+      √ dona da peça consegue atualizar o estoque (82 ms)
+      √ artesã de outra loja recebe 403 (68 ms)
+      √ peça inexistente retorna 404 (67 ms)
+
+PASS tests/revalidacao-integridade.test.ts
+  Revalidacao das regras de integridade do PostgreSQL
+    √ UNIQUE rejeita email duplicado (56 ms)
+    √ FOREIGN KEY rejeita referencia inexistente (45 ms)
+    √ NOT NULL rejeita campo obrigatorio nulo (28 ms)
+    √ CHECK rejeita preco negativo (45 ms)
+    √ CHECK rejeita estoque negativo (69 ms)
+    √ CHECK rejeita CPF com formato invalido (36 ms)
+    √ CHECK rejeita subtotal inconsistente (57 ms)
+    √ CHECK rejeita quantidade de item igual a zero (58 ms)
+    √ TRIGGER impede estoque superior a um para peca unica (54 ms)
+    √ TRIGGER impede transformar produto com estoque elevado em peca unica (49 ms)
+    √ indice UNIQUE rejeita chave de idempotencia duplicada (59 ms)
+    √ indice UNIQUE permite multiplas chaves de idempotencia nulas (181 ms)
+    √ atualizacao de registro inexistente retorna P2025 (39 ms)
+
+PASS tests/produtos.test.ts
+  Produtos - endpoints e persistência
+    √ GET /produtos retorna envelope paginado só com produtos aprovados (113 ms)
+    √ GET /produtos filtro por termo (80 ms)
+    √ GET /produtos filtro por categoria (66 ms)
+    √ GET /produtos/:id retorna detalhe completo (59 ms)
+    √ GET /produtos/:id inexistente retorna 404 (32 ms)
+    √ POST /produtos cria produto e persiste no banco (103 ms)
+    √ POST /produtos peça única com estoque maior que 1 retorna 400 (47 ms)
+    √ PUT /produtos com preço válido e estoque negativo retorna 400 e não altera dados (73 ms)
+    √ Roundtrip API persiste campos ricos e auditoria; peça pendente não é pública (129 ms)
+    √ POST /produtos sem autenticação retorna 401 (39 ms)
+    √ POST /produtos comprador não pode criar (403) (30 ms)
+    √ GET /produtos/recomendacoes retorna lista e cabeçalho de fonte (29 ms)
+    √ GET /produtos/recomendacoes aceita ID numérico e recomenda outra peça disponível (87 ms)
+    √ GET /produtos/comparar retorna produtos comparados (58 ms)
+    √ GET /artesao/pecas retorna contagens exclusivas mesmo com filtro aplicado (122 ms)
+    √ PUT /artesao/pecas/:id/estoque atualiza estoque e pausa (98 ms)
+    √ DELETE /produtos/:id remove fisicamente quando sem pedido vinculado (95 ms)
+
+PASS tests/revalidacao-produto.test.ts
+  Revalidacao da persistencia de Produto
+    √ atualiza e persiste os oito campos de Produto no PostgreSQL (181 ms)
+    √ atualizacao parcial preserva os oito campos anteriormente gravados (123 ms)
+
+PASS tests/error-middleware.unit.test.ts
+  Middleware de tratamento de erros de persistencia
+    √ trata o erro Prisma P2002 com HTTP 409 (11 ms)
+    √ trata o erro Prisma P2003 com HTTP 400 (4 ms)
+    √ trata o erro Prisma P2025 com HTTP 404 (4 ms)
+    √ erro inesperado retorna HTTP 500 sem expor detalhes internos (4 ms)
+
+Test Suites: 20 passed, 20 total
+Tests:       219 passed, 219 total
+Snapshots:   0 total
+Time:        43.019 s
+Ran all test suites.
+Codigo de saida: 0

@@ -143,9 +143,23 @@ ALTER TABLE pagamento
     ADD COLUMN IF NOT EXISTS chave_idempotencia VARCHAR(120),
     ADD COLUMN IF NOT EXISTS motivo TEXT;
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_pagamento_chave_idempotencia
-    ON pagamento (chave_idempotencia)
-    WHERE chave_idempotencia IS NOT NULL;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM pg_index i
+        JOIN pg_class c ON c.oid = i.indexrelid
+        WHERE i.indrelid = 'public.pagamento'::regclass
+          AND c.relname = 'uq_pagamento_chave_idempotencia'
+          AND i.indpred IS NOT NULL
+    ) THEN
+        DROP INDEX public.uq_pagamento_chave_idempotencia;
+    END IF;
+
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_pagamento_chave_idempotencia
+        ON public.pagamento (chave_idempotencia);
+END;
+$$;
 
 -- Registro persistido de tentativas de login para bloqueio temporário (HU-01 / TC11).
 CREATE TABLE IF NOT EXISTS tentativa_login (

@@ -1,0 +1,61 @@
+           tabela            | tipo |            restricao             |                                          definicao                                           | validada
+-----------------------------+------+----------------------------------+----------------------------------------------------------------------------------------------+----------
+ usuario                     | p    | pk_usuario                       | PRIMARY KEY (id_usuario)                                                                     | t
+ usuario                     | u    | uq_usuario_email                 | UNIQUE (email)                                                                               | t
+ categoria                   | p    | pk_categoria                     | PRIMARY KEY (id_categoria)                                                                   | t
+ loja                        | f    | fk_loja_usuario                  | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ loja                        | p    | pk_loja                          | PRIMARY KEY (id_loja)                                                                        | t
+ endereco_de_entrega         | c    | endereco_de_entrega_cpf_check    | CHECK ((cpf ~ '^[0-9]{11}$'::text))                                                          | t
+ endereco_de_entrega         | p    | pk_endereco_de_entrega           | PRIMARY KEY (id_endereco)                                                                    | t
+ produto                     | c    | ck_produto_preco                 | CHECK ((preco >= (0)::numeric))                                                              | t
+ produto                     | f    | fk_produto_categoria             | FOREIGN KEY (fk_categoria_id_categoria) REFERENCES categoria(id_categoria)                   | t
+ produto                     | f    | fk_produto_loja                  | FOREIGN KEY (fk_loja_id_loja) REFERENCES loja(id_loja)                                       | t
+ produto                     | f    | produto_decidido_por_id_fkey     | FOREIGN KEY (decidido_por_id) REFERENCES usuario(id_usuario)                                 | t
+ produto                     | p    | pk_produto                       | PRIMARY KEY (id_produto)                                                                     | t
+ estoque                     | c    | ck_estoque_quantidade            | CHECK ((quantidade_disponivel >= 0))                                                         | t
+ estoque                     | c    | ck_estoque_reposicao             | CHECK ((ponto_reposicao >= 0))                                                               | t
+ estoque                     | f    | fk_estoque_produto               | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)                           | t
+ estoque                     | p    | pk_estoque                       | PRIMARY KEY (id_estoque)                                                                     | t
+ estoque                     | u    | uq_estoque_produto               | UNIQUE (fk_produto_id_produto)                                                               | t
+ imagem                      | f    | fk_imagem_produto                | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)                           | t
+ imagem                      | p    | pk_imagem                        | PRIMARY KEY (id_imagem)                                                                      | t
+ carrinho                    | f    | fk_carrinho_usuario              | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ carrinho                    | p    | pk_carrinho                      | PRIMARY KEY (id_carrinho)                                                                    | t
+ carrinho                    | u    | uq_carrinho_usuario              | UNIQUE (fk_usuario_id_usuario)                                                               | t
+ item_carrinho               | c    | ck_item_carrinho_preco           | CHECK ((preco_unitario >= (0)::numeric))                                                     | t
+ item_carrinho               | c    | ck_item_carrinho_quantidade      | CHECK ((quantidade > 0))                                                                     | t
+ item_carrinho               | f    | fk_item_carrinho_carrinho        | FOREIGN KEY (fk_carrinho_id_carrinho) REFERENCES carrinho(id_carrinho)                       | t
+ item_carrinho               | f    | fk_item_carrinho_produto         | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)                           | t
+ item_carrinho               | p    | pk_item_carrinho                 | PRIMARY KEY (fk_carrinho_id_carrinho, numero_item)                                           | t
+ pedido                      | f    | fk_pedido_endereco               | FOREIGN KEY (fk_endereco_de_entrega_id_endereco) REFERENCES endereco_de_entrega(id_endereco) | t
+ pedido                      | f    | fk_pedido_usuario                | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ pedido                      | p    | pk_pedido                        | PRIMARY KEY (id_pedidos)                                                                     | t
+ item_pedido                 | c    | ck_item_pedido_preco             | CHECK ((preco_unitario >= (0)::numeric))                                                     | t
+ item_pedido                 | c    | ck_item_pedido_quantidade        | CHECK ((quantidade > 0))                                                                     | t
+ item_pedido                 | c    | ck_item_pedido_subtotal          | CHECK ((subtotal = (preco_unitario * (quantidade)::numeric)))                                | t
+ item_pedido                 | f    | fk_item_pedido_pedido            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)                             | t
+ item_pedido                 | f    | fk_item_pedido_produto           | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)                           | t
+ item_pedido                 | p    | pk_item_pedido                   | PRIMARY KEY (fk_pedido_id_pedidos, numero_item)                                              | t
+ pagamento                   | c    | ck_pagamento_valor               | CHECK ((valor >= (0)::numeric))                                                              | t
+ pagamento                   | f    | fk_pagamento_pedido              | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)                             | t
+ pagamento                   | p    | pk_pagamento                     | PRIMARY KEY (id_pagamento)                                                                   | t
+ avaliacao                   | c    | ck_avaliacao_nota                | CHECK (((nota >= 1) AND (nota <= 5)))                                                        | t
+ avaliacao                   | f    | fk_avaliacao_produto             | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)                           | t
+ avaliacao                   | f    | fk_avaliacao_usuario             | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ avaliacao                   | p    | pk_avaliacao                     | PRIMARY KEY (id_avaliacao)                                                                   | t
+ historico_pedido            | f    | fk_historico_pedido              | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)                             | t
+ historico_pedido            | p    | pk_historico_pedido              | PRIMARY KEY (id_historico)                                                                   | t
+ recuperacao_senha           | f    | fk_recuperacao_usuario           | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ recuperacao_senha           | p    | pk_recuperacao_senha             | PRIMARY KEY (id_recuperacao)                                                                 | t
+ recuperacao_senha           | u    | uq_recuperacao_token             | UNIQUE (token_hash)                                                                          | t
+ ticket                      | f    | fk_ticket_usuario                | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ ticket                      | p    | pk_ticket                        | PRIMARY KEY (id_ticket)                                                                      | t
+ ticket_mensagem             | f    | fk_ticket_mensagem_ticket        | FOREIGN KEY (fk_ticket_id_ticket) REFERENCES ticket(id_ticket) ON DELETE CASCADE             | t
+ ticket_mensagem             | p    | pk_ticket_mensagem               | PRIMARY KEY (id_mensagem)                                                                    | t
+ personalizacao              | f    | fk_personalizacao_produto        | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)                           | t
+ personalizacao              | f    | fk_personalizacao_usuario        | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)                           | t
+ personalizacao              | p    | pk_personalizacao                | PRIMARY KEY (id_personalizacao)                                                              | t
+ tentativa_login             | p    | tentativa_login_pkey             | PRIMARY KEY (email)                                                                          | t
+ tokens_revogados            | p    | tokens_revogados_pkey            | PRIMARY KEY (token_hash)                                                                     | t
+ sessoes_invalidadas_usuario | p    | sessoes_invalidadas_usuario_pkey | PRIMARY KEY (usuario_id)                                                                     | t
+(58 rows)

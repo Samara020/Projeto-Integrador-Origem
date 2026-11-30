@@ -1,0 +1,13 @@
+NAME                 IMAGE              COMMAND                  SERVICE     CREATED         STATUS                        PORTS
+origem-backend-1     origem-backend     "docker-entrypoint.sΓÇª"   backend     2 minutes ago   Up About a minute (healthy)   0.0.0.0:4000->4000/tcp, [::]:4000->4000/tcp
+origem-frontend-1    origem-frontend    "docker-entrypoint.sΓÇª"   frontend    2 minutes ago   Up About a minute (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+origem-modulo-ia-1   origem-modulo-ia   "sh -c 'bentoml servΓÇª"   modulo-ia   2 minutes ago   Up 2 minutes (healthy)        0.0.0.0:3001->3001/tcp, [::]:3001->3001/tcp
+origem-postgres      postgres:17        "docker-entrypoint.sΓÇª"   postgres    2 minutes ago   Up 2 minutes (healthy)        0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+backend-1  | [setup-db] aplicado 07_suporte_exclusao_logica_produto.sql
+backend-1  | [setup-db] aplicado 08_integracao_persistencia.sql
+backend-1  | [setup-db] banco ja possui dados; nada a fazer.
+backend-1  | API Origem rodando em http://localhost:4000
+
+status
+------
+ok
