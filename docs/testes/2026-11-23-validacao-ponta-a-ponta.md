@@ -46,6 +46,8 @@ Executada contra banco descartável isolado `origem_test` criado em `origem-post
   - `tests/produtos.test.ts` & `tests/produtos-posse.test.ts` — **Aprovado** (CRUD, peça única, posse de loja `403`, exclusão lógica/física).
   - `tests/artesaos.test.ts`, `tests/produto-service.unit.test.ts`, `tests/recomendacoes.unit.test.ts`, `tests/aed-buscas.test.ts`, `tests/aed-estruturas.test.ts` — **Aprovados**.
 
+**Nota de rastreabilidade documental (30/11/2026):** o [log recuperado do commit d3b0232](./log-integracao-postgres-2026-11-23.txt) confirma 12/12 suítes e 175/175 testes aprovados, com tempo de execução de 29,415 segundos. O tempo de 58,03 segundos permanece como registro histórico deste relatório, pois não foi possível confirmar se corresponde à mesma execução do log recuperado.
+
 ### 3.2. Integração Completa de Recomendações (`frontend/tests/api/recomendacoes-integracao.test.ts`)
 
 Comando:

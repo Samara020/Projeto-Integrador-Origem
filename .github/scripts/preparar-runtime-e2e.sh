@@ -28,6 +28,7 @@ for sql in \
   04_create_indexes.sql \
   07_suporte_exclusao_logica_produto.sql \
   08_integracao_persistencia.sql \
+  11_regras_integridade_complementares.sql \
   05_seed_dados_reais.sql; do
   psql "postgresql://${PG_USUARIO}@${PG_SERVIDOR}/${BANCO}" \
     -v ON_ERROR_STOP=1 -f "database/sql/$sql"

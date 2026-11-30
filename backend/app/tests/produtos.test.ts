@@ -175,7 +175,7 @@ describe("Produtos - endpoints e persistência", () => {
         tecnica: "Cerâmica",
         origem: "Agreste",
         preco: 10,
-        modalidadeProducao: "PECA_UNICA",
+        modalidadeProducao: "PRONTA_ENTREGA",
         pecaUnica: false,
         categoriaId: categoria.id,
         lojaId: loja.id,
