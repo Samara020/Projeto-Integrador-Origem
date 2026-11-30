@@ -118,6 +118,11 @@ describe("TC24 · suspensão e reativação de cadastro com auditoria", () => {
     const admin = await cadastrar("ADMINISTRADOR");
     const comprador = await cadastrar("COMPRADOR");
     await request(app).get("/comprador/pedidos").set(comToken(comprador.token)).expect(200);
+    // Token legado, sem versão de sessão, emitido ANTES da suspensão. Tem de ser criado aqui:
+    // sem a versão, a regra compara o segundo da emissão com o da suspensão, e um token
+    // criado depois dela, já no segundo seguinte, valeria como novo.
+    const tokenLegado = gerarToken(comprador.id, "COMPRADOR");
+    await request(app).get("/comprador/pedidos").set(comToken(tokenLegado)).expect(200);
     const antes = Date.now();
 
     const resposta = await suspender(comprador.id, admin.token).expect(200);
@@ -149,10 +154,7 @@ describe("TC24 · suspensão e reativação de cadastro com auditoria", () => {
     // Quem já estava logado perde o acesso, com token de versão de sessão ou legado.
     const sessaoAntiga = await request(app).get("/comprador/pedidos").set(comToken(comprador.token)).expect(401);
     expect(sessaoAntiga.body).toEqual({ mensagem: "Sessão encerrada. Faça login novamente." });
-    await request(app)
-      .get("/comprador/pedidos")
-      .set(comToken(gerarToken(comprador.id, "COMPRADOR")))
-      .expect(401);
+    await request(app).get("/comprador/pedidos").set(comToken(tokenLegado)).expect(401);
 
     const login = await entrar(comprador.email).expect(403);
     expect(login.body).toEqual({ mensagem: "Esta conta está suspensa. Fale com o suporte da Origem." });
