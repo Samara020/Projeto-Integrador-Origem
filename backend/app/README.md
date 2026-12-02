@@ -47,6 +47,12 @@ RECOMENDACAO_TIMEOUT_MS=2000
 | `RECOMENDACAO_API_URL` | URL do serviço de IA (`modulo-ia`, BentoML). Sem ela, usa baseline local | `""` |
 | `RECOMENDACAO_API_KEY` | Chave enviada no cabeçalho `X-API-Key` ao `modulo-ia` | `origem-mockup-key` |
 | `RECOMENDACAO_TIMEOUT_MS` | Timeout (ms) da chamada ao `modulo-ia` antes do fallback | `2000` |
+| `FILA_PEDIDOS_INTERVALO_MS` | Intervalo de polling do worker da fila de pedidos (ms) | `2000` |
+| `FILA_PEDIDOS_LOTE` | Quantidade máxima de eventos reivindicados por ciclo | `5` |
+| `FILA_PEDIDOS_LEASE_MS` | Tempo de lock antes de recuperação após queda de worker (ms) | `30000` |
+| `FILA_PEDIDOS_MAX_TENTATIVAS` | Limite máximo de tentativas antes de marcar evento como `FALHOU` | `3` |
+| `FILA_PEDIDOS_BACKOFF_BASE_MS` | Base do backoff exponencial entre tentativas (ms) | `2000` |
+| `FILA_PEDIDOS_BACKOFF_TETO_MS` | Teto do backoff exponencial (ms) | `60000` |
 
 ---
 
@@ -58,8 +64,10 @@ npx prisma generate          # gera o Prisma Client
 npm run prisma:migrate:deploy # aplica migrações pendentes no banco
 npm run prisma:migrate:status # verifica status das migrações
 npm run dev                  # servidor de desenvolvimento (tsx watch)
+npm run worker:dev           # worker da fila de eventos pós-pedido em desenvolvimento
 npm run build                # compila TypeScript (tsc)
-npm start                    # inicia em produção (node dist/src/index.js)
+npm start                    # inicia em produção (node dist/index.js)
+npm run worker               # inicia o worker dedicado (node dist/worker.js)
 npm test                     # roda suíte de testes (Jest, --runInBand)
 npm run test:watch           # testes em modo watch
 ```
@@ -310,6 +318,12 @@ Lista pedidos recebidos pelo artesão (peças da sua loja).
 Atualiza status de um pedido recebido.
 
 **Body:** `{ status: "string", codigoRastreio?: "string" }`
+
+`GET /notificacoes`, `GET /pedidos/notificacoes` e `GET /pedidos/:id/notificacoes` (e aliases `/api/*`) — `autenticar`
+
+Lista notificações persistidas (`IN_APP`) geradas pelo worker assíncrono para o usuário autenticado (comprador ou artesão). Em `/pedidos/:id/notificacoes`, exige vínculo com o pedido (`404` se inexistente, `403` para terceiros, `401` sem token) e retorna apenas as notificações do destinatário autenticado.
+
+**Resposta (200):** `{ notificacoes: [{ id, eventoId, pedidoId, destinatarioTipo, canal, assunto, mensagem, status, lida, enviadaEm }] }`
 
 ---
 

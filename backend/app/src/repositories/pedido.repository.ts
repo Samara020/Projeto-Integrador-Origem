@@ -1,6 +1,8 @@
 import prisma from "../lib/prisma";
 import { Id, toId } from "../lib/ids";
 import { ErroApp } from "../middleware/error";
+import { construirEventoPedidoCriado } from "../services/eventos-pedido.contract";
+import { filaEventoPedidoRepository } from "./fila-evento-pedido.repository";
 
 const PREFIXO_RASTREIO = "Rastreio: ";
 
@@ -81,6 +83,29 @@ export const pedidoRepository = {
       });
 
       await tx.itemCarrinho.deleteMany({ where: { carrinhoId } });
+
+      // Transactional Outbox: grava o evento pós-pedido na mesma transação ACID
+      // do pedido/estoque, evitando eventos órfãos em rollback ou pedidos sem evento.
+      const totalItens = itensAtualizados.reduce(
+        (soma: number, item: any) => soma + Number(item.subtotal),
+        0
+      );
+      const quantidadeItens = itensAtualizados.reduce(
+        (soma: number, item: any) => soma + Number(item.quantidade),
+        0
+      );
+      const evento = construirEventoPedidoCriado({
+        pedidoId: Number(pedido.id),
+        usuarioId,
+        statusPedido: pedido.status,
+        valorFrete: Number(dados.valorFrete),
+        valorTotal: Number(dados.valorFrete) + totalItens,
+        quantidadeItens,
+        criadoEm: pedido.data instanceof Date ? pedido.data : new Date(pedido.data),
+      });
+
+      await filaEventoPedidoRepository.enfileirarEvento(evento, tx);
+
       return pedido;
     });
   },
