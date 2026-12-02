@@ -84,26 +84,32 @@ ALTER TABLE notificacao_pedido
     ADD COLUMN IF NOT EXISTS mensagem TEXT NOT NULL DEFAULT '',
     ADD COLUMN IF NOT EXISTS lida BOOLEAN NOT NULL DEFAULT FALSE;
 
-UPDATE notificacao_pedido n
-SET fk_usuario_id_usuario = u.id_usuario
-FROM usuario u
-WHERE n.fk_usuario_id_usuario IS NULL
-  AND LOWER(u.email) = LOWER(n.destinatario_email);
-
-UPDATE notificacao_pedido
-SET canal = 'IN_APP'
-WHERE canal <> 'IN_APP';
-
-UPDATE notificacao_pedido
-SET status = 'DISPONIVEL'
-WHERE status <> 'DISPONIVEL';
-
-ALTER TABLE notificacao_pedido
-    ALTER COLUMN canal SET DEFAULT 'IN_APP',
-    ALTER COLUMN status SET DEFAULT 'DISPONIVEL';
-
 DO $$
 BEGIN
+    -- Remove os CHECKs antigos antes de migrar eventuais linhas legadas (smtp/log, ENVIADA).
+    ALTER TABLE notificacao_pedido
+        DROP CONSTRAINT IF EXISTS ck_notificacao_pedido_canal;
+    ALTER TABLE notificacao_pedido
+        DROP CONSTRAINT IF EXISTS ck_notificacao_pedido_status;
+
+    UPDATE notificacao_pedido n
+    SET fk_usuario_id_usuario = u.id_usuario
+    FROM usuario u
+    WHERE n.fk_usuario_id_usuario IS NULL
+      AND LOWER(u.email) = LOWER(n.destinatario_email);
+
+    UPDATE notificacao_pedido
+    SET canal = 'IN_APP'
+    WHERE canal <> 'IN_APP';
+
+    UPDATE notificacao_pedido
+    SET status = 'DISPONIVEL'
+    WHERE status <> 'DISPONIVEL';
+
+    ALTER TABLE notificacao_pedido
+        ALTER COLUMN canal SET DEFAULT 'IN_APP',
+        ALTER COLUMN status SET DEFAULT 'DISPONIVEL';
+
     IF NOT EXISTS (
         SELECT 1
         FROM pg_constraint
@@ -126,13 +132,9 @@ BEGIN
     END IF;
 
     ALTER TABLE notificacao_pedido
-        DROP CONSTRAINT IF EXISTS ck_notificacao_pedido_canal;
-    ALTER TABLE notificacao_pedido
         ADD CONSTRAINT ck_notificacao_pedido_canal
         CHECK (canal IN ('IN_APP'));
 
-    ALTER TABLE notificacao_pedido
-        DROP CONSTRAINT IF EXISTS ck_notificacao_pedido_status;
     ALTER TABLE notificacao_pedido
         ADD CONSTRAINT ck_notificacao_pedido_status
         CHECK (status IN ('DISPONIVEL'));
