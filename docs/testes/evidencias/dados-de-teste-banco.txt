@@ -1,13 +1,13 @@
-﻿VALIDACAO DOS DADOS SINTETICOS - ORIGEM
+VALIDACAO DOS DADOS SINTETICOS - ORIGEM
 Data: 2026-12-02 09:22:28
 Branch: refactor/integracao-modulo-recomendacao
-  current_database  |                                                       version                                                        
+  current_database  |                                                       version
 --------------------+----------------------------------------------------------------------------------------------------------------------
  origem_dados_teste | PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 (1 row)
 
                  List of relations
- Schema |        Name         | Type  |    Owner    
+ Schema |        Name         | Type  |    Owner
 --------+---------------------+-------+-------------
  public | avaliacao           | table | origem_user
  public | carrinho            | table | origem_user
@@ -50,14 +50,14 @@ ticket: 0
 ticket_mensagem: 0
 usuario: 3
 Total de registros: 29
- id_usuario |        nome         | usuario_tipo  
+ id_usuario |        nome         | usuario_tipo
 ------------+---------------------+---------------
        9001 | Comprador Teste     | COMPRADOR
        9002 | Artesão Teste       | ARTESAO
        9003 | Administrador Teste | ADMINISTRADOR
 (3 rows)
 
- id_produto |        nome         | status_validacao | peca_unica | quantidade_disponivel 
+ id_produto |        nome         | status_validacao | peca_unica | quantidade_disponivel
 ------------+---------------------+------------------+------------+-----------------------
        9001 | Peça de Teste       | APROVADA         | f          |                     5
        9002 | Produto sem Estoque | APROVADA         | f          |                     0
@@ -66,13 +66,12 @@ Total de registros: 29
        9005 | Produto Reprovado   | REPROVADA        | f          |                     3
 (5 rows)
 
- id_pedidos |        status        | quantidade | preco_unitario | subtotal | valor_frete | valor | forma_pagamento 
+ id_pedidos |        status        | quantidade | preco_unitario | subtotal | valor_frete | valor | forma_pagamento
 ------------+----------------------+------------+----------------+----------+-------------+-------+-----------------
        9001 | AGUARDANDO_PAGAMENTO |          2 |          25.00 |    50.00 |        0.00 | 50.00 | PIX
 (1 row)
 
- chaves_estrangeiras 
+ chaves_estrangeiras
 ---------------------
                   22
 (1 row)
-
