@@ -1,0 +1,101 @@
+Pager usage is off.
+Timing is off.
+ANALYZE
+ANALYZE
+=== Q9 moderacao_status (parametrizada) ===
+PREPARE
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4445.18..4472.06 rows=10752 width=71) (actual time=4.859..5.721 rows=11076 loops=1)
+   Sort Key: data_avaliacao DESC
+   Sort Method: quicksort  Memory: 1447kB
+   Buffers: shared hit=183
+   ->  Bitmap Heap Scan on avaliacao  (cost=188.73..3725.21 rows=10752 width=71) (actual time=0.565..2.157 rows=11076 loops=1)
+         Recheck Cond: ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+         Filter: ((status)::text = 'EM_MODERACAO'::text)
+         Heap Blocks: exact=151
+         Buffers: shared hit=183
+         ->  Bitmap Index Scan on idx_avaliacao_fila_moderacao_data  (cost=0.00..186.04 rows=20678 width=0) (actual time=0.533..0.534 rows=11076 loops=1)
+               Buffers: shared hit=32
+ Planning:
+   Buffers: shared hit=66
+ Planning Time: 0.342 ms
+ Execution Time: 5.997 ms
+(15 rows)
+
+DEALLOCATE
+=== Q10 moderacao_motivo (parametrizada) ===
+PREPARE
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4393.48..4420.36 rows=10752 width=71) (actual time=7.186..8.032 rows=11076 loops=1)
+   Sort Key: data_avaliacao DESC
+   Sort Method: quicksort  Memory: 1447kB
+   Buffers: shared hit=183
+   ->  Bitmap Heap Scan on avaliacao  (cost=188.73..3673.51 rows=10752 width=71) (actual time=0.596..2.978 rows=11076 loops=1)
+         Recheck Cond: ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+         Filter: (motivo IS NOT NULL)
+         Heap Blocks: exact=151
+         Buffers: shared hit=183
+         ->  Bitmap Index Scan on idx_avaliacao_fila_moderacao_data  (cost=0.00..186.04 rows=20678 width=0) (actual time=0.570..0.571 rows=11076 loops=1)
+               Buffers: shared hit=32
+ Planning Time: 0.114 ms
+ Execution Time: 8.325 ms
+(13 rows)
+
+DEALLOCATE
+=== Q11 admin_produtos_pendentes (parametrizada) ===
+PREPARE
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=228.07..228.08 rows=1 width=8) (actual time=0.589..0.589 rows=1 loops=1)
+   Buffers: shared hit=18
+   ->  Index Only Scan using idx_produto_pendente_validacao on produto  (cost=0.28..157.26 rows=5665 width=4) (actual time=0.012..0.400 rows=5699 loops=1)
+         Heap Fetches: 0
+         Buffers: shared hit=18
+ Planning:
+   Buffers: shared hit=28
+ Planning Time: 0.164 ms
+ Execution Time: 0.603 ms
+(9 rows)
+
+DEALLOCATE
+=== Q18 admin_denuncias (parametrizada) ===
+PREPARE
+                                                                        QUERY PLAN                                                                        
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3859.61..3859.62 rows=1 width=8) (actual time=3.740..3.744 rows=1 loops=1)
+   Buffers: shared hit=183
+   ->  Bitmap Heap Scan on avaliacao  (cost=188.73..3725.21 rows=10752 width=4) (actual time=0.343..2.971 rows=11076 loops=1)
+         Recheck Cond: ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+         Filter: ((status)::text = 'EM_MODERACAO'::text)
+         Heap Blocks: exact=151
+         Buffers: shared hit=183
+         ->  Bitmap Index Scan on idx_avaliacao_fila_moderacao_data  (cost=0.00..186.04 rows=20678 width=0) (actual time=0.326..0.327 rows=11076 loops=1)
+               Buffers: shared hit=32
+ Planning Time: 0.042 ms
+ Execution Time: 3.767 ms
+(11 rows)
+
+DEALLOCATE
+=== Resultados funcionais ===
+ moderacao 
+-----------
+     11076
+(1 row)
+
+ denuncias 
+-----------
+     11076
+(1 row)
+
+ pendentes 
+-----------
+      5699
+(1 row)
+
+ nao_excluidos 
+---------------
+         38099
+(1 row)
+

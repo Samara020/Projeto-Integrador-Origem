@@ -6,3 +6,33 @@ export const RECOMENDACAO_API_KEY =
 export const RECOMENDACAO_TIMEOUT_MS = Number(
   process.env.RECOMENDACAO_TIMEOUT_MS ?? 2000
 );
+
+function inteiroPositivo(valor: string | undefined, padrao: number): number {
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero > 0 ? Math.floor(numero) : padrao;
+}
+
+export const FILA_PEDIDOS_INTERVALO_MS = inteiroPositivo(
+  process.env.FILA_PEDIDOS_INTERVALO_MS,
+  2000
+);
+export const FILA_PEDIDOS_LOTE = inteiroPositivo(
+  process.env.FILA_PEDIDOS_LOTE,
+  5
+);
+export const FILA_PEDIDOS_LEASE_MS = inteiroPositivo(
+  process.env.FILA_PEDIDOS_LEASE_MS,
+  30000
+);
+export const FILA_PEDIDOS_MAX_TENTATIVAS = inteiroPositivo(
+  process.env.FILA_PEDIDOS_MAX_TENTATIVAS,
+  3
+);
+export const FILA_PEDIDOS_BACKOFF_BASE_MS = inteiroPositivo(
+  process.env.FILA_PEDIDOS_BACKOFF_BASE_MS,
+  2000
+);
+export const FILA_PEDIDOS_BACKOFF_TETO_MS = inteiroPositivo(
+  process.env.FILA_PEDIDOS_BACKOFF_TETO_MS,
+  60000
+);

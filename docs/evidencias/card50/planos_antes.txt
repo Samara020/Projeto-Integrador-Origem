@@ -1,0 +1,93 @@
+Pager usage is off.
+Timing is off.
+ANALYZE
+ANALYZE
+=== Q9 moderacao_status (parametrizada) ===
+PREPARE
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=5769.14..5796.73 rows=11037 width=71) (actual time=23.135..27.657 rows=11076 loops=1)
+   Sort Key: data_avaliacao DESC
+   Sort Method: quicksort  Memory: 1447kB
+   Buffers: shared hit=3278
+   ->  Seq Scan on avaliacao  (cost=0.00..5028.00 rows=11037 width=71) (actual time=17.093..19.576 rows=11076 loops=1)
+         Filter: ((status)::text = 'EM_MODERACAO'::text)
+         Rows Removed by Filter: 128924
+         Buffers: shared hit=3278
+ Planning:
+   Buffers: shared hit=65
+ Planning Time: 0.198 ms
+ Execution Time: 28.066 ms
+(12 rows)
+
+DEALLOCATE
+=== Q10 moderacao_motivo (parametrizada) ===
+PREPARE
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=5419.14..5446.73 rows=11037 width=71) (actual time=21.814..23.197 rows=11076 loops=1)
+   Sort Key: data_avaliacao DESC
+   Sort Method: quicksort  Memory: 1447kB
+   Buffers: shared hit=3278
+   ->  Seq Scan on avaliacao  (cost=0.00..4678.00 rows=11037 width=71) (actual time=16.115..18.234 rows=11076 loops=1)
+         Filter: (motivo IS NOT NULL)
+         Rows Removed by Filter: 128924
+         Buffers: shared hit=3278
+ Planning Time: 0.094 ms
+ Execution Time: 23.540 ms
+(10 rows)
+
+DEALLOCATE
+=== Q11 admin_produtos_pendentes (parametrizada) ===
+PREPARE
+                                                   QUERY PLAN                                                    
+-----------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1422.77..1422.78 rows=1 width=8) (actual time=10.762..10.763 rows=1 loops=1)
+   Buffers: shared hit=852
+   ->  Seq Scan on produto  (cost=0.00..1352.17 rows=5648 width=4) (actual time=0.014..10.456 rows=5699 loops=1)
+         Filter: ((NOT excluido) AND ((status_validacao)::text = 'PENDENTE'::text))
+         Rows Removed by Filter: 34315
+         Buffers: shared hit=852
+ Planning:
+   Buffers: shared hit=22
+ Planning Time: 0.186 ms
+ Execution Time: 10.791 ms
+(10 rows)
+
+DEALLOCATE
+=== Q18 admin_denuncias (parametrizada) ===
+PREPARE
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=5165.96..5165.97 rows=1 width=8) (actual time=18.845..18.846 rows=1 loops=1)
+   Buffers: shared hit=3278
+   ->  Seq Scan on avaliacao  (cost=0.00..5028.00 rows=11037 width=4) (actual time=13.395..18.264 rows=11076 loops=1)
+         Filter: ((status)::text = 'EM_MODERACAO'::text)
+         Rows Removed by Filter: 128924
+         Buffers: shared hit=3278
+ Planning Time: 0.086 ms
+ Execution Time: 18.865 ms
+(8 rows)
+
+DEALLOCATE
+=== Resultados funcionais ===
+ moderacao 
+-----------
+     11076
+(1 row)
+
+ denuncias 
+-----------
+     11076
+(1 row)
+
+ pendentes 
+-----------
+      5699
+(1 row)
+
+ nao_excluidos 
+---------------
+         38099
+(1 row)
+

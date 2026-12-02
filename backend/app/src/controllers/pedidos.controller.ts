@@ -30,4 +30,12 @@ export class PedidosController {
     );
     return res.json(resultado);
   }
+
+  async listarNotificacoes(req: Request, res: Response) {
+    const resultado = await pedidoService.listarNotificacoes(
+      req.usuario!.id,
+      req.params.id
+    );
+    return res.json(resultado);
+  }
 }

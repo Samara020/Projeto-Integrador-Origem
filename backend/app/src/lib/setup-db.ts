@@ -8,6 +8,8 @@ const MIGRACOES_IDEMPOTENTES = [
   "07_suporte_exclusao_logica_produto.sql",
   "08_integracao_persistencia.sql",
   "11_regras_integridade_complementares.sql",
+  "12_indices_desempenho_consultas.sql",
+  "13_fila_eventos_pedido.sql",
 ];
 
 export function dividirComandos(sql: string): string[] {

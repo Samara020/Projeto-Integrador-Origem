@@ -120,6 +120,8 @@ A sequência validada em 02/12/2026 foi:
 
 Os seis primeiros scripts preparam a estrutura; o último insere os dados sintéticos. Os scripts 05, 09 e 10 não foram aplicados nessa preparação específica. A carga sintética não é executada automaticamente pelo Docker Compose.
 
+Com `AUTO_SETUP_DB=true`, o backend aplica os scripts idempotentes `07_suporte_exclusao_logica_produto.sql`, `08_integracao_persistencia.sql`, `11_regras_integridade_complementares.sql`, `12_indices_desempenho_consultas.sql` e `13_fila_eventos_pedido.sql` nessa ordem. Em uma instalação com `AUTO_SETUP_DB=false`, aplique esses scripts na mesma ordem após preparar a estrutura básica. Os índices do script `12` dependem da coluna `produto.status_validacao`, criada pelo script `08`. Consulte as instruções de [índices de consultas](../docs/desempenho-consultas.md) e da [fila de pedidos](../docs/arquitetura/fila-assincrona-pedidos.md).
+
 ## 7. Como executar os scripts SQL
 
 ### 7.1. Preparar a estrutura

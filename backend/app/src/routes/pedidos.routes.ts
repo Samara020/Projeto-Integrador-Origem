@@ -109,6 +109,18 @@ router.put(
 );
 
 router.get(
+  "/notificacoes",
+  autenticar,
+  (req, res, next) => controller.listarNotificacoes(req, res).catch(next)
+);
+
+router.get(
+  "/:id/notificacoes",
+  autenticar,
+  (req, res, next) => controller.listarNotificacoes(req, res).catch(next)
+);
+
+router.get(
   "/:id",
   autenticar,
   compradorApenas,
@@ -116,6 +128,11 @@ router.get(
 );
 
 // Rotas diretas do Contrato de API (sem o prefixo /pedidos)
+rotasDiretasPedidos.get(
+  "/notificacoes",
+  autenticar,
+  (req, res, next) => controller.listarNotificacoes(req, res).catch(next)
+);
 rotasDiretasPedidos.get(
   "/comprador/pedidos",
   autenticar,
