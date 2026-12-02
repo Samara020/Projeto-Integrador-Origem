@@ -10,6 +10,7 @@ import {
 import {
   executarCicloProcessamento,
   processarEventoPedido,
+  ResumoCicloProcessamento,
   WorkerFilaPedidos,
 } from "../src/services/processador-eventos-pedido.service";
 import {
@@ -41,7 +42,7 @@ async function criarCenarioCheckout(estoque = 5, quantidade = 2) {
   return { comprador, artesao, loja, produto, token };
 }
 
-async function realizarCheckoutReal(token: string) {
+function realizarCheckoutReal(token: string) {
   return request(app)
     .post("/pedidos/checkout")
     .set("Authorization", `Bearer ${token}`)
@@ -210,7 +211,9 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(eventoReagendado!.status).toBe("PENDENTE");
     expect(eventoReagendado!.tentativas).toBe(1);
     expect(eventoReagendado!.ultimoErro).toContain("Queda abrupta na janela critica");
-    expect(eventoReagendado!.disponivelEm.getTime()).toBeGreaterThan(Date.now() + 5_000);
+    expect(eventoReagendado!.disponivelEm.getTime()).toBeGreaterThan(
+      eventoReagendado!.atualizadoEm.getTime() + 5_000
+    );
 
     // Antes do prazo do backoff, nenhum worker reivindica o evento
     const cicloAntesDoPrazo = await executarCicloProcessamento({
@@ -249,7 +252,7 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
 
     // Subcaso 1: Worker A pausa antes da efetivacao; lease vence; Worker B recupera e conclui;
     // Worker A retoma e e barrado pelo fencing + lease vencido.
-    let cicloWorkerB: Awaited<ReturnType<typeof executarCicloProcessamento>> | null = null;
+    const ciclosWorkerB: ResumoCicloProcessamento[] = [];
     const cicloWorkerA = await executarCicloProcessamento({
       workerId: "worker-lento-a",
       antesDeEfetivar: async () => {
@@ -258,16 +261,19 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
           SET lock_expira_em = clock_timestamp()::timestamp - INTERVAL '5 seconds'
           WHERE evento_id = ${eventoId}
         `;
-        cicloWorkerB = await executarCicloProcessamento({
-          workerId: "worker-recuperador-b",
-        });
+        ciclosWorkerB.push(
+          await executarCicloProcessamento({
+            workerId: "worker-recuperador-b",
+          })
+        );
       },
     });
 
-    expect(cicloWorkerB).not.toBeNull();
-    expect(cicloWorkerB!.recuperadosParaPendente).toBe(1);
-    expect(cicloWorkerB!.reivindicados).toBe(1);
-    expect(cicloWorkerB!.concluidos).toBe(1);
+    expect(ciclosWorkerB).toHaveLength(1);
+    const [cicloWorkerB] = ciclosWorkerB;
+    expect(cicloWorkerB.recuperadosParaPendente).toBe(1);
+    expect(cicloWorkerB.reivindicados).toBe(1);
+    expect(cicloWorkerB.concluidos).toBe(1);
 
     expect(cicloWorkerA.reivindicados).toBe(1);
     expect(cicloWorkerA.concluidos).toBe(0);
