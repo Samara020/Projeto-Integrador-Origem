@@ -10,6 +10,7 @@ beforeAll(async () => {
     "07_suporte_exclusao_logica_produto.sql",
     "08_integracao_persistencia.sql",
     "11_regras_integridade_complementares.sql",
+    "12_indices_desempenho_consultas.sql",
   ]) {
     const sql = readFileSync(path.join(dirSql, arquivo), "utf8").replace(/^\uFEFF/, "");
 
