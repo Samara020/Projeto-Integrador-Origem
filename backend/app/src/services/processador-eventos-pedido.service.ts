@@ -6,11 +6,12 @@ import {
   FILA_PEDIDOS_LEASE_MS,
   FILA_PEDIDOS_LOTE,
 } from "../config";
-import { enviarEmail, MensagemEmail } from "../lib/email";
 import {
   EventoFilaPedido,
   filaEventoPedidoRepository,
-  TipoDestinatarioNotificacao,
+  GanchoAntesDeConfirmar,
+  NovaNotificacaoPedido,
+  ResultadoEfetivacaoAtomica,
 } from "../repositories/fila-evento-pedido.repository";
 import {
   calcularBackoffMs,
@@ -18,15 +19,18 @@ import {
   validarPayloadPedidoCriado,
 } from "./eventos-pedido.contract";
 
-export type EnviadorEmailFn = (
-  mensagem: MensagemEmail
-) => Promise<{ enviado: boolean; canal: "smtp" | "log" }>;
-
 export interface LoggerWorker {
   info: (mensagem: string) => void;
   warn: (mensagem: string) => void;
   error: (mensagem: string, erro?: unknown) => void;
 }
+
+export type GanchoAntesDeEfetivar = (contexto: {
+  evento: EventoFilaPedido;
+  workerId: string;
+  pedidoId: number;
+  notificacoes: NovaNotificacaoPedido[];
+}) => Promise<void> | void;
 
 export interface OpcoesCicloProcessamento {
   workerId?: string;
@@ -34,7 +38,10 @@ export interface OpcoesCicloProcessamento {
   leaseMs?: number;
   backoffBaseMs?: number;
   backoffTetoMs?: number;
-  enviarEmailFn?: EnviadorEmailFn;
+  /** Gancho opcional executado após preparar as notificações e antes da transação atômica. */
+  antesDeEfetivar?: GanchoAntesDeEfetivar;
+  /** Gancho opcional executado dentro da transação ACID, após os INSERTs e antes do UPDATE CONCLUIDO. */
+  antesDeConfirmar?: GanchoAntesDeConfirmar;
   logger?: LoggerWorker;
 }
 
@@ -72,22 +79,15 @@ function extrairMensagemErro(erro: unknown): string {
   return String(erro || "Erro desconhecido no processamento do evento.");
 }
 
-interface DestinatarioNotificacao {
-  tipo: TipoDestinatarioNotificacao;
-  email: string;
-  assunto: string;
-  texto: string;
-}
-
-function montarDestinatariosPedidoCriado(
+function montarNotificacoesPedidoCriado(
   pedido: NonNullable<
     Awaited<ReturnType<typeof filaEventoPedidoRepository.buscarContextoPedidoParaNotificacao>>
   >,
   valorFrete: number,
   valorTotal: number,
   quantidadeItens: number
-): DestinatarioNotificacao[] {
-  const destinatarios: DestinatarioNotificacao[] = [];
+): NovaNotificacaoPedido[] {
+  const notificacoes: NovaNotificacaoPedido[] = [];
   const resumoItens = pedido.itens
     .map(
       (item) =>
@@ -96,11 +96,12 @@ function montarDestinatariosPedidoCriado(
     .join("\n");
 
   if (pedido.usuario?.email) {
-    destinatarios.push({
-      tipo: "COMPRADOR",
-      email: pedido.usuario.email,
+    notificacoes.push({
+      usuarioId: Number(pedido.usuario.id),
+      destinatarioTipo: "COMPRADOR",
+      destinatarioEmail: pedido.usuario.email,
       assunto: `Origem · Pedido #${pedido.id} recebido`,
-      texto: [
+      mensagem: [
         `Ola, ${pedido.usuario.nome}!`,
         "",
         `Recebemos seu pedido #${pedido.id} (${quantidadeItens} item(ns)).`,
@@ -115,7 +116,7 @@ function montarDestinatariosPedidoCriado(
 
   const artesaosPorEmail = new Map<
     string,
-    { nomeArtesao: string; nomeLoja: string; itens: string[] }
+    { usuarioId: number; nomeArtesao: string; nomeLoja: string; itens: string[] }
   >();
 
   for (const item of pedido.itens) {
@@ -130,6 +131,7 @@ function montarDestinatariosPedidoCriado(
       existente.itens.push(linhaItem);
     } else {
       artesaosPorEmail.set(chave, {
+        usuarioId: Number(artesao.id),
         nomeArtesao: artesao.nome,
         nomeLoja: loja.nome,
         itens: [linhaItem],
@@ -138,11 +140,12 @@ function montarDestinatariosPedidoCriado(
   }
 
   for (const [email, dados] of artesaosPorEmail.entries()) {
-    destinatarios.push({
-      tipo: "ARTESAO",
-      email,
+    notificacoes.push({
+      usuarioId: dados.usuarioId,
+      destinatarioTipo: "ARTESAO",
+      destinatarioEmail: email,
       assunto: `Origem · Novo pedido #${pedido.id} para ${dados.nomeLoja}`,
-      texto: [
+      mensagem: [
         `Ola, ${dados.nomeArtesao}!`,
         "",
         `Um novo pedido (#${pedido.id}) com pecas da loja ${dados.nomeLoja} foi registrado.`,
@@ -154,13 +157,12 @@ function montarDestinatariosPedidoCriado(
     });
   }
 
-  return destinatarios;
+  return notificacoes;
 }
 
-export async function processarEventoPedido(
-  evento: EventoFilaPedido,
-  opcoes: Pick<OpcoesCicloProcessamento, "enviarEmailFn"> = {}
-): Promise<string> {
+export async function prepararNotificacoesEventoPedido(
+  evento: EventoFilaPedido
+): Promise<{ pedidoId: number; notificacoes: NovaNotificacaoPedido[] }> {
   if (evento.tipoEvento !== TIPO_EVENTO_PEDIDO_CRIADO) {
     throw new Error(`Tipo de evento nao suportado: ${evento.tipoEvento}`);
   }
@@ -176,52 +178,35 @@ export async function processarEventoPedido(
     );
   }
 
-  const enviador = opcoes.enviarEmailFn ?? enviarEmail;
-  const destinatarios = montarDestinatariosPedidoCriado(
+  const notificacoes = montarNotificacoesPedidoCriado(
     pedido,
     payload.valorFrete,
     payload.valorTotal,
     payload.quantidadeItens
   );
 
-  let enviadas = 0;
-  let reaproveitadas = 0;
+  return { pedidoId: payload.pedidoId, notificacoes };
+}
 
-  for (const destinatario of destinatarios) {
-    const existente = await filaEventoPedidoRepository.buscarNotificacaoExistente({
-      eventoId: evento.eventoId,
-      destinatarioTipo: destinatario.tipo,
-      destinatarioEmail: destinatario.email,
-    });
+export async function processarEventoPedido(
+  evento: EventoFilaPedido,
+  workerId: string,
+  opcoes: Pick<OpcoesCicloProcessamento, "antesDeEfetivar" | "antesDeConfirmar"> = {}
+): Promise<ResultadoEfetivacaoAtomica> {
+  const { pedidoId, notificacoes } = await prepararNotificacoesEventoPedido(evento);
 
-    if (existente) {
-      reaproveitadas += 1;
-      continue;
-    }
-
-    const envio = await enviador({
-      para: destinatario.email,
-      assunto: destinatario.assunto,
-      texto: destinatario.texto,
-    });
-
-    const registro = await filaEventoPedidoRepository.registrarNotificacao({
-      eventoId: evento.eventoId,
-      pedidoId: payload.pedidoId,
-      destinatarioTipo: destinatario.tipo,
-      destinatarioEmail: destinatario.email,
-      canal: envio.canal,
-      assunto: destinatario.assunto,
-    });
-
-    if (registro.duplicado) {
-      reaproveitadas += 1;
-    } else {
-      enviadas += 1;
-    }
+  if (opcoes.antesDeEfetivar) {
+    await opcoes.antesDeEfetivar({ evento, workerId, pedidoId, notificacoes });
   }
 
-  return `Notificacoes do pedido #${payload.pedidoId}: ${enviadas} enviada(s), ${reaproveitadas} reaproveitada(s) por idempotencia.`;
+  return filaEventoPedidoRepository.efetivarNotificacoesEConcluirEvento({
+    id: evento.id,
+    eventoId: evento.eventoId,
+    pedidoId,
+    workerId,
+    notificacoes,
+    antesDeConfirmar: opcoes.antesDeConfirmar,
+  });
 }
 
 export async function executarCicloProcessamento(
@@ -260,23 +245,20 @@ export async function executarCicloProcessamento(
 
   for (const evento of eventos) {
     try {
-      const resultadoResumo = await processarEventoPedido(evento, {
-        enviarEmailFn: opcoes.enviarEmailFn,
+      const efetivacao = await processarEventoPedido(evento, workerId, {
+        antesDeEfetivar: opcoes.antesDeEfetivar,
+        antesDeConfirmar: opcoes.antesDeConfirmar,
       });
 
-      const concluiu = await filaEventoPedidoRepository.marcarConcluido({
-        id: evento.id,
-        workerId,
-        resultadoResumo,
-      });
-
-      if (concluiu) {
+      if (efetivacao.confirmado) {
         resumo.concluidos += 1;
-        logger.info(`Evento ${evento.eventoId} concluido (tentativa ${evento.tentativas}/${evento.maxTentativas}).`);
+        logger.info(
+          `Evento ${evento.eventoId} concluido atomicamente (tentativa ${evento.tentativas}/${evento.maxTentativas}): ${efetivacao.resultadoResumo ?? ""}`
+        );
       } else {
         resumo.fencingPerdido += 1;
         logger.warn(
-          `Lock perdido antes de concluir evento ${evento.eventoId} (worker=${workerId}).`
+          `Lock/lease expirado antes de efetivar evento ${evento.eventoId} (worker=${workerId}); nenhum efeito foi gravado.`
         );
       }
     } catch (erro) {
@@ -294,7 +276,7 @@ export async function executarCicloProcessamento(
       if (!falha.atualizado) {
         resumo.fencingPerdido += 1;
         logger.warn(
-          `Lock perdido ao registrar falha do evento ${evento.eventoId} (worker=${workerId}).`
+          `Lock/lease perdido ao registrar falha do evento ${evento.eventoId} (worker=${workerId}).`
         );
       } else if (falha.statusFinal === "FALHOU") {
         resumo.falharamDefinitivamente += 1;
@@ -390,7 +372,6 @@ export class WorkerFilaPedidos {
       if (!this.ativo) return;
       const resumo = await this.executarAgora();
       if (!this.ativo) return;
-      // Se processou um lote cheio, agenda rapidamente para drenar a fila sem atraso ocioso.
       const limiteLote = this.opcoes.limiteLote ?? FILA_PEDIDOS_LOTE;
       const proximoAtraso =
         resumo && resumo.reivindicados >= limiteLote ? 50 : this.intervaloMs;

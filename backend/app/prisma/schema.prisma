@@ -28,6 +28,7 @@ model Usuario {
   personalizacoes  Personalizacao[]
   recuperacoes     RecuperacaoSenha[]
   produtosDecididos Produto[] @relation("ProdutoDecididoPor")
+  notificacoesPedido NotificacaoPedido[]
 
   @@map("usuario")
 }
@@ -363,16 +364,21 @@ model NotificacaoPedido {
   id                Int      @id(map: "pk_notificacao_pedido") @default(autoincrement()) @map("id_notificacao")
   eventoId          String   @map("evento_id") @db.VarChar(120)
   pedidoId          Int      @map("fk_pedido_id_pedidos")
+  usuarioId         Int      @map("fk_usuario_id_usuario")
   destinatarioTipo  String   @map("destinatario_tipo") @db.VarChar(20)
   destinatarioEmail String   @map("destinatario_email") @db.VarChar(254)
-  canal             String   @db.VarChar(20)
+  canal             String   @default("IN_APP") @db.VarChar(20)
   assunto           String   @db.VarChar(200)
-  status            String   @default("ENVIADA") @db.VarChar(20)
+  mensagem          String   @default("") @db.Text
+  status            String   @default("DISPONIVEL") @db.VarChar(20)
+  lida              Boolean  @default(false)
   enviadaEm         DateTime @default(now()) @map("enviada_em") @db.Timestamp(6)
 
-  pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_notificacao_pedido_pedido")
+  pedido  Pedido  @relation(fields: [pedidoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_notificacao_pedido_pedido")
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_notificacao_pedido_usuario")
 
   @@unique([eventoId, destinatarioTipo, destinatarioEmail], map: "uq_notificacao_pedido_evento_destinatario")
   @@index([pedidoId], map: "idx_notificacao_pedido_pedido")
+  @@index([usuarioId, enviadaEm], map: "idx_notificacao_pedido_usuario")
   @@map("notificacao_pedido")
 }

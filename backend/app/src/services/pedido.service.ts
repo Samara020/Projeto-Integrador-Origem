@@ -4,6 +4,7 @@ import {
   carrinhoRepository,
   pedidoRepository,
 } from "../repositories";
+import { filaEventoPedidoRepository } from "../repositories/fila-evento-pedido.repository";
 
 const STATUS_FINAIS = ["ENTREGUE", "CANCELADO"];
 
@@ -215,5 +216,26 @@ export const pedidoService = {
       codigoRastreio: dados.codigoRastreio ?? null,
       lojaId: loja!.id,
     });
+  },
+
+  async listarNotificacoes(usuarioId: string, pedidoId?: string) {
+    const notificacoes = await filaEventoPedidoRepository.listarNotificacoesPorUsuario(
+      usuarioId,
+      pedidoId
+    );
+    return {
+      notificacoes: notificacoes.map((n) => ({
+        id: n.id,
+        eventoId: n.eventoId,
+        pedidoId: n.pedidoId,
+        destinatarioTipo: n.destinatarioTipo,
+        canal: n.canal,
+        assunto: n.assunto,
+        mensagem: n.mensagem,
+        status: n.status,
+        lida: n.lida,
+        enviadaEm: n.enviadaEm,
+      })),
+    };
   },
 };

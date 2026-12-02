@@ -8,8 +8,8 @@ import {
   TIPO_EVENTO_PEDIDO_CRIADO,
 } from "../src/services/eventos-pedido.contract";
 import {
-  EnviadorEmailFn,
   executarCicloProcessamento,
+  processarEventoPedido,
   WorkerFilaPedidos,
 } from "../src/services/processador-eventos-pedido.service";
 import {
@@ -108,21 +108,15 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(totalEventos).toBe(0);
   });
 
-  test("consome evento de pedido real, registra notificacoes e marca como CONCLUIDO", async () => {
+  test("consome evento real, persiste notificacoes IN_APP atomicamente e expoe na aplicacao com isolamento de posse", async () => {
     const { comprador, artesao, token } = await criarCenarioCheckout(5, 2);
+    const terceiro = await criarUsuarioComprador();
     const resposta = await realizarCheckoutReal(token).expect(201);
     const pedidoId = Number(resposta.body.pedidoId);
     const eventoId = gerarEventoIdPedidoCriado(pedidoId);
 
-    const enviados: { para: string; assunto: string; texto: string }[] = [];
-    const enviarEmailMock: EnviadorEmailFn = async (mensagem) => {
-      enviados.push(mensagem);
-      return { enviado: true, canal: "log" };
-    };
-
     const resumo = await executarCicloProcessamento({
       workerId: "worker-consumo-1",
-      enviarEmailFn: enviarEmailMock,
     });
 
     expect(resumo.reivindicados).toBe(1);
@@ -137,74 +131,224 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(evento!.ultimoErro).toBeNull();
     expect(evento!.reservadoPor).toBeNull();
     expect(evento!.lockExpiraEm).toBeNull();
-    expect(evento!.resultadoResumo).toContain("2 enviada(s)");
-
-    expect(enviados).toHaveLength(2);
-    expect(enviados.map((m) => m.para).sort()).toEqual([comprador.email, artesao.email].sort());
+    expect(evento!.resultadoResumo).toContain("2 criada(s)");
 
     const notificacoes = await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId);
     expect(notificacoes).toHaveLength(2);
     expect(notificacoes.map((n) => n.destinatarioTipo).sort()).toEqual(["ARTESAO", "COMPRADOR"]);
+    expect(notificacoes.every((n) => n.canal === "IN_APP" && n.status === "DISPONIVEL")).toBe(true);
+
+    // Consulta HTTP na aplicacao: comprador ve apenas sua notificacao
+    const resComprador = await request(app)
+      .get("/notificacoes")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+    expect(resComprador.body.notificacoes).toHaveLength(1);
+    expect(resComprador.body.notificacoes[0]).toMatchObject({
+      eventoId,
+      pedidoId: String(pedidoId),
+      destinatarioTipo: "COMPRADOR",
+      canal: "IN_APP",
+      status: "DISPONIVEL",
+      lida: false,
+    });
+    expect(resComprador.body.notificacoes[0].mensagem).toContain("Jarra de Barro");
+
+    // Artesao consulta notificacoes do pedido e ve apenas sua notificacao
+    const tokenArtesao = gerarToken(artesao.id, "ARTESAO");
+    const resArtesao = await request(app)
+      .get(`/pedidos/${pedidoId}/notificacoes`)
+      .set("Authorization", `Bearer ${tokenArtesao}`)
+      .expect(200);
+    expect(resArtesao.body.notificacoes).toHaveLength(1);
+    expect(resArtesao.body.notificacoes[0]).toMatchObject({
+      eventoId,
+      pedidoId: String(pedidoId),
+      destinatarioTipo: "ARTESAO",
+      canal: "IN_APP",
+    });
+
+    // Terceiro sem vinculo nao visualiza notificacoes do pedido
+    const tokenTerceiro = gerarToken(terceiro.id, "COMPRADOR");
+    const resTerceiro = await request(app)
+      .get(`/pedidos/${pedidoId}/notificacoes`)
+      .set("Authorization", `Bearer ${tokenTerceiro}`)
+      .expect(200);
+    expect(resTerceiro.body.notificacoes).toHaveLength(0);
   });
 
-  test("falha transitoria registra erro, reagenda com backoff e conclui na tentativa seguinte", async () => {
+  test("queda na janela critica (apos INSERT e antes do commit) faz rollback integral e permite conclusao unica no retry", async () => {
     const { token } = await criarCenarioCheckout(5, 1);
     const resposta = await realizarCheckoutReal(token).expect(201);
     const pedidoId = Number(resposta.body.pedidoId);
     const eventoId = gerarEventoIdPedidoCriado(pedidoId);
 
-    let chamadas = 0;
-    const enviarEmailInstavel: EnviadorEmailFn = async () => {
-      chamadas += 1;
-      if (chamadas === 1) {
-        throw new Error("SMTP temporariamente indisponivel");
-      }
-      return { enviado: true, canal: "smtp" };
-    };
-
-    const ciclo1 = await executarCicloProcessamento({
-      workerId: "worker-retry-1",
+    let tentativasNaJanela = 0;
+    const cicloComQueda = await executarCicloProcessamento({
+      workerId: "worker-janela-1",
       backoffBaseMs: 60_000,
-      enviarEmailFn: enviarEmailInstavel,
+      antesDeConfirmar: async (ctx) => {
+        tentativasNaJanela += 1;
+        // Dentro da transacao, os 2 INSERTs ja ocorreram antes da falha simulada
+        expect(ctx.inseridas).toBe(2);
+        throw new Error("Queda abrupta na janela critica antes do commit");
+      },
     });
 
-    expect(ciclo1.reivindicados).toBe(1);
-    expect(ciclo1.reagendados).toBe(1);
-    expect(ciclo1.concluidos).toBe(0);
+    expect(tentativasNaJanela).toBe(1);
+    expect(cicloComQueda.reivindicados).toBe(1);
+    expect(cicloComQueda.reagendados).toBe(1);
+    expect(cicloComQueda.concluidos).toBe(0);
 
-    const aposFalha = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
-    expect(aposFalha!.status).toBe("PENDENTE");
-    expect(aposFalha!.tentativas).toBe(1);
-    expect(aposFalha!.ultimoErro).toContain("SMTP temporariamente indisponivel");
-    expect(aposFalha!.disponivelEm.getTime()).toBeGreaterThan(Date.now() + 5_000);
+    // Rollback ACID garantiu 0 notificacoes parciais visiveis fora da transacao
+    const notificacoesAposQueda = await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(
+      pedidoId
+    );
+    expect(notificacoesAposQueda).toHaveLength(0);
 
-    // Antes do vencimento do backoff o worker nao reivindica o evento
+    const eventoReagendado = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
+    expect(eventoReagendado!.status).toBe("PENDENTE");
+    expect(eventoReagendado!.tentativas).toBe(1);
+    expect(eventoReagendado!.ultimoErro).toContain("Queda abrupta na janela critica");
+    expect(eventoReagendado!.disponivelEm.getTime()).toBeGreaterThan(Date.now() + 5_000);
+
+    // Antes do prazo do backoff, nenhum worker reivindica o evento
     const cicloAntesDoPrazo = await executarCicloProcessamento({
-      workerId: "worker-retry-2",
-      enviarEmailFn: enviarEmailInstavel,
+      workerId: "worker-janela-2",
     });
     expect(cicloAntesDoPrazo.reivindicados).toBe(0);
 
-    // Simula passagem do tempo do backoff para liberar nova tentativa
+    // Apos vencimento do backoff, novo ciclo conclui exatamente uma vez
     await prisma.$executeRaw`
       UPDATE fila_evento_pedido
       SET disponivel_em = NOW() - INTERVAL '1 second'
       WHERE evento_id = ${eventoId}
     `;
 
-    const ciclo2 = await executarCicloProcessamento({
-      workerId: "worker-retry-2",
-      enviarEmailFn: enviarEmailInstavel,
+    const cicloRecuperado = await executarCicloProcessamento({
+      workerId: "worker-janela-2",
     });
 
-    expect(ciclo2.reivindicados).toBe(1);
-    expect(ciclo2.concluidos).toBe(1);
+    expect(cicloRecuperado.reivindicados).toBe(1);
+    expect(cicloRecuperado.concluidos).toBe(1);
 
-    const aposSucesso = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
-    expect(aposSucesso!.status).toBe("CONCLUIDO");
-    expect(aposSucesso!.tentativas).toBe(2);
-    expect(aposSucesso!.ultimoErro).toBeNull();
-    expect(aposSucesso!.processadoEm).not.toBeNull();
+    const eventoConcluido = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
+    expect(eventoConcluido!.status).toBe("CONCLUIDO");
+    expect(eventoConcluido!.tentativas).toBe(2);
+    expect(eventoConcluido!.ultimoErro).toBeNull();
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
+  });
+
+  test("worker com lease vencido na janela critica nao produz efeitos nem sobrescreve outro consumidor", async () => {
+    const { token } = await criarCenarioCheckout(5, 1);
+    const resposta = await realizarCheckoutReal(token).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+    const eventoId = gerarEventoIdPedidoCriado(pedidoId);
+
+    // Subcaso 1: Worker A pausa antes da efetivacao; lease vence; Worker B recupera e conclui;
+    // Worker A retoma e e barrado pelo fencing + lease vencido.
+    let cicloWorkerB: Awaited<ReturnType<typeof executarCicloProcessamento>> | null = null;
+    const cicloWorkerA = await executarCicloProcessamento({
+      workerId: "worker-lento-a",
+      antesDeEfetivar: async () => {
+        await prisma.$executeRaw`
+          UPDATE fila_evento_pedido
+          SET lock_expira_em = clock_timestamp()::timestamp - INTERVAL '5 seconds'
+          WHERE evento_id = ${eventoId}
+        `;
+        cicloWorkerB = await executarCicloProcessamento({
+          workerId: "worker-recuperador-b",
+        });
+      },
+    });
+
+    expect(cicloWorkerB).not.toBeNull();
+    expect(cicloWorkerB!.recuperadosParaPendente).toBe(1);
+    expect(cicloWorkerB!.reivindicados).toBe(1);
+    expect(cicloWorkerB!.concluidos).toBe(1);
+
+    expect(cicloWorkerA.reivindicados).toBe(1);
+    expect(cicloWorkerA.concluidos).toBe(0);
+    expect(cicloWorkerA.fencingPerdido).toBe(1);
+
+    const eventoFinal = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
+    expect(eventoFinal!.status).toBe("CONCLUIDO");
+    expect(eventoFinal!.tentativas).toBe(2);
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
+  });
+
+  test("worker cujo lease expira durante a transacao sofre rollback e nao grava notificacao", async () => {
+    const { token } = await criarCenarioCheckout(5, 1);
+    const resposta = await realizarCheckoutReal(token).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+    const eventoId = gerarEventoIdPedidoCriado(pedidoId);
+
+    // Lease curto de 100ms e pausa de 180ms dentro da transacao apos os INSERTs
+    const cicloExpirado = await executarCicloProcessamento({
+      workerId: "worker-lease-curto",
+      leaseMs: 100,
+      antesDeConfirmar: async (ctx) => {
+        expect(ctx.inseridas).toBe(2);
+        await new Promise((resolve) => setTimeout(resolve, 180));
+      },
+    });
+
+    expect(cicloExpirado.reivindicados).toBe(1);
+    expect(cicloExpirado.concluidos).toBe(0);
+    expect(cicloExpirado.fencingPerdido).toBe(1);
+
+    // Rollback por ErroFencingLease impediu qualquer efeito parcial de worker vencido
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(0);
+
+    // Novo worker recupera o evento vencido e efetiva exatamente uma vez
+    const cicloRecuperacao = await executarCicloProcessamento({
+      workerId: "worker-recuperacao-limpa",
+      leaseMs: 30_000,
+    });
+
+    expect(cicloRecuperacao.recuperadosParaPendente).toBe(1);
+    expect(cicloRecuperacao.concluidos).toBe(1);
+
+    const eventoFinal = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
+    expect(eventoFinal!.status).toBe("CONCLUIDO");
+    expect(eventoFinal!.tentativas).toBe(2);
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
+  });
+
+  test("worker com lease ja vencido antes da transacao e barrado antes de inserir qualquer notificacao", async () => {
+    const { token } = await criarCenarioCheckout(5, 1);
+    const resposta = await realizarCheckoutReal(token).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+    const eventoId = gerarEventoIdPedidoCriado(pedidoId);
+
+    const lote = await filaEventoPedidoRepository.reivindicarProximoLote({
+      workerId: "worker-expirado-x",
+      limite: 1,
+      leaseMs: 1000,
+    });
+    expect(lote).toHaveLength(1);
+
+    await prisma.$executeRaw`
+      UPDATE fila_evento_pedido
+      SET lock_expira_em = clock_timestamp()::timestamp - INTERVAL '5 seconds'
+      WHERE evento_id = ${eventoId}
+    `;
+
+    // Mesmo ainda constando como reservado_por = worker-expirado-x, o lease vencido barra qualquer escrita
+    const tentativaVencida = await processarEventoPedido(lote[0], "worker-expirado-x");
+    expect(tentativaVencida.confirmado).toBe(false);
+    expect(tentativaVencida.inseridas).toBe(0);
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(0);
   });
 
   test("respeita limite de tentativas e marca erro definitivo como FALHOU", async () => {
@@ -219,14 +363,14 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
       WHERE evento_id = ${eventoId}
     `;
 
-    const enviarComErroPersistente: EnviadorEmailFn = async () => {
-      throw new Error("Falha permanente de autenticacao SMTP");
+    const erroPersistente = async () => {
+      throw new Error("Falha persistente simulada no processamento");
     };
 
     const tentativa1 = await executarCicloProcessamento({
       workerId: "worker-falha-1",
       backoffBaseMs: 0,
-      enviarEmailFn: enviarComErroPersistente,
+      antesDeEfetivar: erroPersistente,
     });
     expect(tentativa1.reagendados).toBe(1);
 
@@ -239,7 +383,7 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     const tentativa2 = await executarCicloProcessamento({
       workerId: "worker-falha-2",
       backoffBaseMs: 0,
-      enviarEmailFn: enviarComErroPersistente,
+      antesDeEfetivar: erroPersistente,
     });
     expect(tentativa2.falharamDefinitivamente).toBe(1);
 
@@ -247,79 +391,29 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(eventoFalhou!.status).toBe("FALHOU");
     expect(eventoFalhou!.tentativas).toBe(2);
     expect(eventoFalhou!.falhouEm).not.toBeNull();
-    expect(eventoFalhou!.ultimoErro).toContain("Falha permanente de autenticacao SMTP");
+    expect(eventoFalhou!.ultimoErro).toContain("Falha persistente simulada");
 
     // Novas rodadas nao reprocessam evento em estado terminal FALHOU
     const tentativa3 = await executarCicloProcessamento({
       workerId: "worker-falha-3",
-      enviarEmailFn: enviarComErroPersistente,
+      antesDeEfetivar: erroPersistente,
     });
     expect(tentativa3.reivindicados).toBe(0);
   });
 
-  test("recupera evento preso em PROCESSANDO apos queda/reinicio do worker e aplica fencing token", async () => {
+  test("garante concorrencia segura entre multiplos workers com FOR UPDATE SKIP LOCKED", async () => {
     const { token } = await criarCenarioCheckout(5, 1);
     const resposta = await realizarCheckoutReal(token).expect(201);
     const pedidoId = Number(resposta.body.pedidoId);
-    const eventoId = gerarEventoIdPedidoCriado(pedidoId);
 
-    // Worker A reivindica o evento e simula queda abrupta antes de concluir
-    const loteWorkerA = await filaEventoPedidoRepository.reivindicarProximoLote({
-      workerId: "worker-queda-a",
-      limite: 1,
-      leaseMs: 1000,
-    });
-    expect(loteWorkerA).toHaveLength(1);
-    expect(loteWorkerA[0].status).toBe("PROCESSANDO");
-    expect(loteWorkerA[0].reservadoPor).toBe("worker-queda-a");
-
-    // Simula expiracao do lease enquanto Worker A estava fora do ar
-    await prisma.$executeRaw`
-      UPDATE fila_evento_pedido
-      SET lock_expira_em = NOW() - INTERVAL '5 seconds'
-      WHERE evento_id = ${eventoId}
-    `;
-
-    const enviarEmailMock: EnviadorEmailFn = async () => ({ enviado: true, canal: "log" });
-
-    // Worker B sobe apos reinicio, recupera o lock expirado e conclui o evento
-    const cicloWorkerB = await executarCicloProcessamento({
-      workerId: "worker-reinicio-b",
-      enviarEmailFn: enviarEmailMock,
-    });
-
-    expect(cicloWorkerB.recuperadosParaPendente).toBe(1);
-    expect(cicloWorkerB.reivindicados).toBe(1);
-    expect(cicloWorkerB.concluidos).toBe(1);
-
-    const eventoFinal = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
-    expect(eventoFinal!.status).toBe("CONCLUIDO");
-    expect(eventoFinal!.tentativas).toBe(2);
-
-    // Se o Worker A antigo acordar e tentar concluir, o fencing token rejeita
-    const workerAZumbiConcluiu = await filaEventoPedidoRepository.marcarConcluido({
-      id: loteWorkerA[0].id,
-      workerId: "worker-queda-a",
-      resultadoResumo: "sobrescrita indevida",
-    });
-    expect(workerAZumbiConcluiu).toBe(false);
-  });
-
-  test("garante concorrencia segura entre multiplos workers com FOR UPDATE SKIP LOCKED", async () => {
-    const { token } = await criarCenarioCheckout(5, 1);
-    await realizarCheckoutReal(token).expect(201);
-
-    let emailsEnviados = 0;
-    const enviarEmailLento: EnviadorEmailFn = async () => {
+    const atrasoControlado = async () => {
       await new Promise((resolve) => setTimeout(resolve, 40));
-      emailsEnviados += 1;
-      return { enviado: true, canal: "log" };
     };
 
     const resultados = await Promise.all([
-      executarCicloProcessamento({ workerId: "worker-c1", enviarEmailFn: enviarEmailLento }),
-      executarCicloProcessamento({ workerId: "worker-c2", enviarEmailFn: enviarEmailLento }),
-      executarCicloProcessamento({ workerId: "worker-c3", enviarEmailFn: enviarEmailLento }),
+      executarCicloProcessamento({ workerId: "worker-c1", antesDeEfetivar: atrasoControlado }),
+      executarCicloProcessamento({ workerId: "worker-c2", antesDeEfetivar: atrasoControlado }),
+      executarCicloProcessamento({ workerId: "worker-c3", antesDeEfetivar: atrasoControlado }),
     ]);
 
     const totalReivindicados = resultados.reduce((soma, r) => soma + r.reivindicados, 0);
@@ -327,8 +421,9 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
 
     expect(totalReivindicados).toBe(1);
     expect(totalConcluidos).toBe(1);
-    // 1 email para o comprador + 1 email para o artesao, sem duplicidade concorrente
-    expect(emailsEnviados).toBe(2);
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
   });
 
   test("idempotencia protege contra duplicata na publicacao e reentrega no consumo", async () => {
@@ -351,21 +446,16 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(resultadoDuplicado.duplicado).toBe(true);
     expect(await filaEventoPedidoRepository.listarPorPedidoId(pedidoId)).toHaveLength(1);
 
-    // 2) Primeiro consumo envia as 2 notificacoes normalmente
-    let totalEmailsDisparados = 0;
-    const enviarEmailSpy: EnviadorEmailFn = async () => {
-      totalEmailsDisparados += 1;
-      return { enviado: true, canal: "log" };
-    };
-
+    // 2) Primeiro consumo cria as 2 notificacoes IN_APP normalmente
     const primeiroCiclo = await executarCicloProcessamento({
       workerId: "worker-idem-1",
-      enviarEmailFn: enviarEmailSpy,
     });
     expect(primeiroCiclo.concluidos).toBe(1);
-    expect(totalEmailsDisparados).toBe(2);
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
 
-    // 3) Simula reentrega do mesmo evento (ex.: queda entre envio do email e commit de CONCLUIDO)
+    // 3) Reentrega/replay forcado do evento nao duplica registros em notificacao_pedido
     await prisma.$executeRaw`
       UPDATE fila_evento_pedido
       SET status = 'PENDENTE', disponivel_em = NOW(), processado_em = NULL
@@ -374,16 +464,15 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
 
     const segundoCiclo = await executarCicloProcessamento({
       workerId: "worker-idem-2",
-      enviarEmailFn: enviarEmailSpy,
     });
     expect(segundoCiclo.concluidos).toBe(1);
-    // Nenhum email adicional foi disparado na reentrega
-    expect(totalEmailsDisparados).toBe(2);
 
     const eventoReprocessado = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
     expect(eventoReprocessado!.status).toBe("CONCLUIDO");
-    expect(eventoReprocessado!.resultadoResumo).toContain("0 enviada(s), 2 reaproveitada(s)");
-    expect(await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)).toHaveLength(2);
+    expect(eventoReprocessado!.resultadoResumo).toContain("0 criada(s), 2 reaproveitada(s)");
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
   });
 
   test("WorkerFilaPedidos inicia, processa eventos e encerra graciosamente", async () => {
@@ -395,19 +484,20 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     const worker = new WorkerFilaPedidos({
       workerId: "worker-loop-teste",
       intervaloMs: 5000,
-      enviarEmailFn: async () => ({ enviado: true, canal: "log" }),
     });
 
     expect(worker.obterWorkerId()).toBe("worker-loop-teste");
     worker.iniciar();
     expect(worker.estaAtivo()).toBe(true);
 
-    // Garante execucao deterministica do ciclo antes de encerrar o worker
     await worker.executarAgora();
     await worker.parar();
 
     expect(worker.estaAtivo()).toBe(false);
     const evento = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
     expect(evento!.status).toBe("CONCLUIDO");
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
   });
 });

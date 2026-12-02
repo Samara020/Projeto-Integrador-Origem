@@ -319,6 +319,12 @@ Atualiza status de um pedido recebido.
 
 **Body:** `{ status: "string", codigoRastreio?: "string" }`
 
+`GET /notificacoes` e `GET /pedidos/:id/notificacoes` — `autenticar`
+
+Lista notificações persistidas (`IN_APP`) geradas pelo worker assíncrono para o usuário autenticado (comprador ou artesão), filtradas por posse (`fk_usuario_id_usuario`).
+
+**Resposta (200):** `{ notificacoes: [{ id, eventoId, pedidoId, destinatarioTipo, canal, assunto, mensagem, status, lida, enviadaEm }] }`
+
 ---
 
 ### Respostas de erro

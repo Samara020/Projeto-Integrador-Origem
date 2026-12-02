@@ -73,11 +73,6 @@ services:
       FILA_PEDIDOS_MAX_TENTATIVAS: "3"
       FILA_PEDIDOS_BACKOFF_BASE_MS: "2000"
       FILA_PEDIDOS_BACKOFF_TETO_MS: "60000"
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-465}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-no-reply@origem.local}
     depends_on:
       postgres:
         condition: service_healthy

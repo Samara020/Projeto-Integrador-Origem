@@ -5,7 +5,7 @@ import { PayloadPedidoCriado } from "../services/eventos-pedido.contract";
 
 export type StatusEventoFila = "PENDENTE" | "PROCESSANDO" | "CONCLUIDO" | "FALHOU";
 export type TipoDestinatarioNotificacao = "COMPRADOR" | "ARTESAO";
-export type CanalNotificacao = "smtp" | "log";
+export type CanalNotificacao = "IN_APP";
 
 export interface EventoFilaPedido {
   id: number;
@@ -33,12 +33,49 @@ export interface NotificacaoPedidoRegistro {
   id: number;
   eventoId: string;
   pedidoId: number;
+  usuarioId: number;
   destinatarioTipo: TipoDestinatarioNotificacao;
   destinatarioEmail: string;
   canal: CanalNotificacao;
   assunto: string;
+  mensagem: string;
   status: string;
+  lida: boolean;
   enviadaEm: Date;
+}
+
+export interface NovaNotificacaoPedido {
+  usuarioId: number;
+  destinatarioTipo: TipoDestinatarioNotificacao;
+  destinatarioEmail: string;
+  assunto: string;
+  mensagem: string;
+}
+
+export interface ContextoAntesDeConfirmar {
+  eventoId: string;
+  pedidoId: number;
+  workerId: string;
+  inseridas: number;
+  reaproveitadas: number;
+}
+
+export type GanchoAntesDeConfirmar = (
+  contexto: ContextoAntesDeConfirmar
+) => Promise<void> | void;
+
+export interface ResultadoEfetivacaoAtomica {
+  confirmado: boolean;
+  inseridas: number;
+  reaproveitadas: number;
+  resultadoResumo: string | null;
+}
+
+class ErroFencingLease extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "ErroFencingLease";
+  }
 }
 
 interface LinhaEventoFilaRaw {
@@ -67,11 +104,14 @@ interface LinhaNotificacaoRaw {
   id_notificacao: number;
   evento_id: string;
   fk_pedido_id_pedidos: number;
+  fk_usuario_id_usuario: number;
   destinatario_tipo: TipoDestinatarioNotificacao;
   destinatario_email: string;
   canal: CanalNotificacao;
   assunto: string;
+  mensagem: string;
   status: string;
+  lida: boolean;
   enviada_em: Date;
 }
 
@@ -114,11 +154,14 @@ function mapearLinhaNotificacao(linha: LinhaNotificacaoRaw): NotificacaoPedidoRe
     id: Number(linha.id_notificacao),
     eventoId: linha.evento_id,
     pedidoId: Number(linha.fk_pedido_id_pedidos),
+    usuarioId: Number(linha.fk_usuario_id_usuario),
     destinatarioTipo: linha.destinatario_tipo,
     destinatarioEmail: linha.destinatario_email,
     canal: linha.canal,
     assunto: linha.assunto,
+    mensagem: linha.mensagem,
     status: linha.status,
+    lida: Boolean(linha.lida),
     enviadaEm: new Date(linha.enviada_em),
   };
 }
@@ -242,7 +285,7 @@ export const filaEventoPedidoRepository = {
           atualizado_em = NOW()
         WHERE status = 'PROCESSANDO'
           AND lock_expira_em IS NOT NULL
-          AND lock_expira_em <= NOW()
+          AND lock_expira_em <= clock_timestamp()::timestamp
           AND tentativas >= max_tentativas
       `;
 
@@ -258,7 +301,7 @@ export const filaEventoPedidoRepository = {
           atualizado_em = NOW()
         WHERE status = 'PROCESSANDO'
           AND lock_expira_em IS NOT NULL
-          AND lock_expira_em <= NOW()
+          AND lock_expira_em <= clock_timestamp()::timestamp
           AND tentativas < max_tentativas
       `;
 
@@ -292,8 +335,8 @@ export const filaEventoPedidoRepository = {
         status = 'PROCESSANDO',
         tentativas = f.tentativas + 1,
         reservado_por = ${dados.workerId},
-        reservado_em = NOW(),
-        lock_expira_em = NOW() + make_interval(secs => ${leaseSegundos}::double precision),
+        reservado_em = clock_timestamp()::timestamp,
+        lock_expira_em = clock_timestamp()::timestamp + make_interval(secs => ${leaseSegundos}::double precision),
         atualizado_em = NOW()
       FROM proximo
       WHERE f.id_evento = proximo.id_evento
@@ -322,6 +365,145 @@ export const filaEventoPedidoRepository = {
     return linhas.map(mapearLinhaEvento);
   },
 
+  /**
+   * Efetiva as notificações persistidas (efeito de negócio idempotente IN_APP)
+   * e marca o evento como CONCLUIDO dentro da mesma transação ACID, condicionada
+   * ao fencing token (reservado_por = workerId) e ao lease ainda vigente
+   * (lock_expira_em > NOW()). Qualquer queda antes do commit ou expiração de
+   * lease desfaz todas as inserções via rollback automático do PostgreSQL.
+   */
+  async efetivarNotificacoesEConcluirEvento(dados: {
+    id: number;
+    eventoId: string;
+    pedidoId: Id;
+    workerId: string;
+    notificacoes: NovaNotificacaoPedido[];
+    antesDeConfirmar?: GanchoAntesDeConfirmar;
+  }): Promise<ResultadoEfetivacaoAtomica> {
+    const pedidoId = toId(dados.pedidoId);
+
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const trava = await tx.$queryRaw<{ id_evento: number }[]>`
+          SELECT id_evento
+          FROM fila_evento_pedido
+          WHERE id_evento = ${dados.id}
+            AND status = 'PROCESSANDO'
+            AND reservado_por = ${dados.workerId}
+            AND lock_expira_em IS NOT NULL
+            AND lock_expira_em > clock_timestamp()::timestamp
+          FOR UPDATE
+        `;
+
+        if (trava.length === 0) {
+          return {
+            confirmado: false,
+            inseridas: 0,
+            reaproveitadas: 0,
+            resultadoResumo: null,
+          };
+        }
+
+        let inseridas = 0;
+        let reaproveitadas = 0;
+
+        for (const item of dados.notificacoes) {
+          const resultadoInsert = await tx.$queryRaw<{ id_notificacao: number }[]>`
+            INSERT INTO notificacao_pedido (
+              evento_id,
+              fk_pedido_id_pedidos,
+              fk_usuario_id_usuario,
+              destinatario_tipo,
+              destinatario_email,
+              canal,
+              assunto,
+              mensagem,
+              status,
+              lida,
+              enviada_em
+            )
+            VALUES (
+              ${dados.eventoId},
+              ${pedidoId},
+              ${item.usuarioId},
+              ${item.destinatarioTipo},
+              ${item.destinatarioEmail},
+              'IN_APP',
+              ${item.assunto},
+              ${item.mensagem},
+              'DISPONIVEL',
+              FALSE,
+              NOW()
+            )
+            ON CONFLICT (evento_id, destinatario_tipo, destinatario_email) DO NOTHING
+            RETURNING id_notificacao
+          `;
+
+          if (resultadoInsert.length > 0) {
+            inseridas += 1;
+          } else {
+            reaproveitadas += 1;
+          }
+        }
+
+        if (dados.antesDeConfirmar) {
+          await dados.antesDeConfirmar({
+            eventoId: dados.eventoId,
+            pedidoId,
+            workerId: dados.workerId,
+            inseridas,
+            reaproveitadas,
+          });
+        }
+
+        const resultadoResumo = truncarTexto(
+          `Notificacoes IN_APP do pedido #${pedidoId}: ${inseridas} criada(s), ${reaproveitadas} reaproveitada(s) por idempotencia.`,
+          500
+        );
+
+        const atualizados = await tx.$executeRaw`
+          UPDATE fila_evento_pedido
+          SET
+            status = 'CONCLUIDO',
+            processado_em = NOW(),
+            reservado_por = NULL,
+            reservado_em = NULL,
+            lock_expira_em = NULL,
+            ultimo_erro = NULL,
+            resultado_resumo = ${resultadoResumo},
+            atualizado_em = NOW()
+          WHERE id_evento = ${dados.id}
+            AND status = 'PROCESSANDO'
+            AND reservado_por = ${dados.workerId}
+            AND lock_expira_em IS NOT NULL
+            AND lock_expira_em > clock_timestamp()::timestamp
+        `;
+
+        if (Number(atualizados) === 0) {
+          // Forca rollback de qualquer INSERT feito nesta transacao se o lease expirou antes do commit.
+          throw new ErroFencingLease("Lease expirado ou lock perdido antes do commit.");
+        }
+
+        return {
+          confirmado: true,
+          inseridas,
+          reaproveitadas,
+          resultadoResumo,
+        };
+      });
+    } catch (erro) {
+      if (erro instanceof ErroFencingLease) {
+        return {
+          confirmado: false,
+          inseridas: 0,
+          reaproveitadas: 0,
+          resultadoResumo: null,
+        };
+      }
+      throw erro;
+    }
+  },
+
   async marcarConcluido(dados: {
     id: number;
     workerId: string;
@@ -342,6 +524,8 @@ export const filaEventoPedidoRepository = {
       WHERE id_evento = ${dados.id}
         AND status = 'PROCESSANDO'
         AND reservado_por = ${dados.workerId}
+        AND lock_expira_em IS NOT NULL
+        AND lock_expira_em > clock_timestamp()::timestamp
     `;
 
     return Number(atualizados) > 0;
@@ -372,6 +556,8 @@ export const filaEventoPedidoRepository = {
         WHERE id_evento = ${dados.id}
           AND status = 'PROCESSANDO'
           AND reservado_por = ${dados.workerId}
+          AND lock_expira_em IS NOT NULL
+          AND lock_expira_em > clock_timestamp()::timestamp
       `;
       return { statusFinal: "FALHOU", atualizado: Number(atualizados) > 0 };
     }
@@ -390,6 +576,8 @@ export const filaEventoPedidoRepository = {
       WHERE id_evento = ${dados.id}
         AND status = 'PROCESSANDO'
         AND reservado_por = ${dados.workerId}
+        AND lock_expira_em IS NOT NULL
+        AND lock_expira_em > clock_timestamp()::timestamp
     `;
 
     return { statusFinal: "PENDENTE", atualizado: Number(atualizados) > 0 };
@@ -454,87 +642,6 @@ export const filaEventoPedidoRepository = {
     return linhas.map(mapearLinhaEvento);
   },
 
-  async buscarNotificacaoExistente(dados: {
-    eventoId: string;
-    destinatarioTipo: TipoDestinatarioNotificacao;
-    destinatarioEmail: string;
-  }): Promise<NotificacaoPedidoRegistro | null> {
-    const linhas = await prisma.$queryRaw<LinhaNotificacaoRaw[]>`
-      SELECT
-        id_notificacao,
-        evento_id,
-        fk_pedido_id_pedidos,
-        destinatario_tipo,
-        destinatario_email,
-        canal,
-        assunto,
-        status,
-        enviada_em
-      FROM notificacao_pedido
-      WHERE evento_id = ${dados.eventoId}
-        AND destinatario_tipo = ${dados.destinatarioTipo}
-        AND destinatario_email = ${dados.destinatarioEmail}
-      LIMIT 1
-    `;
-    return linhas.length > 0 ? mapearLinhaNotificacao(linhas[0]) : null;
-  },
-
-  async registrarNotificacao(dados: {
-    eventoId: string;
-    pedidoId: Id;
-    destinatarioTipo: TipoDestinatarioNotificacao;
-    destinatarioEmail: string;
-    canal: CanalNotificacao;
-    assunto: string;
-  }): Promise<{ registro: NotificacaoPedidoRegistro; duplicado: boolean }> {
-    const pedidoId = toId(dados.pedidoId);
-    const inseridos = await prisma.$queryRaw<LinhaNotificacaoRaw[]>`
-      INSERT INTO notificacao_pedido (
-        evento_id,
-        fk_pedido_id_pedidos,
-        destinatario_tipo,
-        destinatario_email,
-        canal,
-        assunto,
-        status,
-        enviada_em
-      )
-      VALUES (
-        ${dados.eventoId},
-        ${pedidoId},
-        ${dados.destinatarioTipo},
-        ${dados.destinatarioEmail},
-        ${dados.canal},
-        ${dados.assunto},
-        'ENVIADA',
-        NOW()
-      )
-      ON CONFLICT (evento_id, destinatario_tipo, destinatario_email) DO NOTHING
-      RETURNING
-        id_notificacao,
-        evento_id,
-        fk_pedido_id_pedidos,
-        destinatario_tipo,
-        destinatario_email,
-        canal,
-        assunto,
-        status,
-        enviada_em
-    `;
-
-    if (inseridos.length > 0) {
-      return { registro: mapearLinhaNotificacao(inseridos[0]), duplicado: false };
-    }
-
-    const existente = await this.buscarNotificacaoExistente({
-      eventoId: dados.eventoId,
-      destinatarioTipo: dados.destinatarioTipo,
-      destinatarioEmail: dados.destinatarioEmail,
-    });
-
-    return { registro: existente!, duplicado: true };
-  },
-
   async listarNotificacoesPorPedidoId(pedidoId: Id): Promise<NotificacaoPedidoRegistro[]> {
     const id = toId(pedidoId);
     const linhas = await prisma.$queryRaw<LinhaNotificacaoRaw[]>`
@@ -542,15 +649,68 @@ export const filaEventoPedidoRepository = {
         id_notificacao,
         evento_id,
         fk_pedido_id_pedidos,
+        fk_usuario_id_usuario,
         destinatario_tipo,
         destinatario_email,
         canal,
         assunto,
+        mensagem,
         status,
+        lida,
         enviada_em
       FROM notificacao_pedido
       WHERE fk_pedido_id_pedidos = ${id}
       ORDER BY id_notificacao ASC
+    `;
+    return linhas.map(mapearLinhaNotificacao);
+  },
+
+  async listarNotificacoesPorUsuario(
+    usuarioId: Id,
+    pedidoId?: Id
+  ): Promise<NotificacaoPedidoRegistro[]> {
+    const uid = toId(usuarioId);
+    if (pedidoId !== undefined) {
+      const pid = toId(pedidoId);
+      const linhas = await prisma.$queryRaw<LinhaNotificacaoRaw[]>`
+        SELECT
+          id_notificacao,
+          evento_id,
+          fk_pedido_id_pedidos,
+          fk_usuario_id_usuario,
+          destinatario_tipo,
+          destinatario_email,
+          canal,
+          assunto,
+          mensagem,
+          status,
+          lida,
+          enviada_em
+        FROM notificacao_pedido
+        WHERE fk_usuario_id_usuario = ${uid}
+          AND fk_pedido_id_pedidos = ${pid}
+        ORDER BY enviada_em DESC, id_notificacao DESC
+      `;
+      return linhas.map(mapearLinhaNotificacao);
+    }
+
+    const linhas = await prisma.$queryRaw<LinhaNotificacaoRaw[]>`
+      SELECT
+        id_notificacao,
+        evento_id,
+        fk_pedido_id_pedidos,
+        fk_usuario_id_usuario,
+        destinatario_tipo,
+        destinatario_email,
+        canal,
+        assunto,
+        mensagem,
+        status,
+        lida,
+        enviada_em
+      FROM notificacao_pedido
+      WHERE fk_usuario_id_usuario = ${uid}
+      ORDER BY enviada_em DESC, id_notificacao DESC
     `;
     return linhas.map(mapearLinhaNotificacao);
   },
