@@ -1,0 +1,78 @@
+﻿VALIDACAO DOS DADOS SINTETICOS - ORIGEM
+Data: 2026-12-02 09:22:28
+Branch: refactor/integracao-modulo-recomendacao
+  current_database  |                                                       version                                                        
+--------------------+----------------------------------------------------------------------------------------------------------------------
+ origem_dados_teste | PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+                 List of relations
+ Schema |        Name         | Type  |    Owner    
+--------+---------------------+-------+-------------
+ public | avaliacao           | table | origem_user
+ public | carrinho            | table | origem_user
+ public | categoria           | table | origem_user
+ public | endereco_de_entrega | table | origem_user
+ public | estoque             | table | origem_user
+ public | historico_pedido    | table | origem_user
+ public | imagem              | table | origem_user
+ public | item_carrinho       | table | origem_user
+ public | item_pedido         | table | origem_user
+ public | loja                | table | origem_user
+ public | pagamento           | table | origem_user
+ public | pedido              | table | origem_user
+ public | personalizacao      | table | origem_user
+ public | produto             | table | origem_user
+ public | recuperacao_senha   | table | origem_user
+ public | tentativa_login     | table | origem_user
+ public | ticket              | table | origem_user
+ public | ticket_mensagem     | table | origem_user
+ public | usuario             | table | origem_user
+(19 rows)
+
+avaliacao: 1
+carrinho: 1
+categoria: 2
+endereco_de_entrega: 1
+estoque: 5
+historico_pedido: 1
+imagem: 5
+item_carrinho: 1
+item_pedido: 1
+loja: 1
+pagamento: 1
+pedido: 1
+personalizacao: 0
+produto: 5
+recuperacao_senha: 0
+tentativa_login: 0
+ticket: 0
+ticket_mensagem: 0
+usuario: 3
+Total de registros: 29
+ id_usuario |        nome         | usuario_tipo  
+------------+---------------------+---------------
+       9001 | Comprador Teste     | COMPRADOR
+       9002 | Artesão Teste       | ARTESAO
+       9003 | Administrador Teste | ADMINISTRADOR
+(3 rows)
+
+ id_produto |        nome         | status_validacao | peca_unica | quantidade_disponivel 
+------------+---------------------+------------------+------------+-----------------------
+       9001 | Peça de Teste       | APROVADA         | f          |                     5
+       9002 | Produto sem Estoque | APROVADA         | f          |                     0
+       9003 | Peça Única de Teste | APROVADA         | t          |                     1
+       9004 | Produto Pendente    | PENDENTE         | f          |                     3
+       9005 | Produto Reprovado   | REPROVADA        | f          |                     3
+(5 rows)
+
+ id_pedidos |        status        | quantidade | preco_unitario | subtotal | valor_frete | valor | forma_pagamento 
+------------+----------------------+------------+----------------+----------+-------------+-------+-----------------
+       9001 | AGUARDANDO_PAGAMENTO |          2 |          25.00 |    50.00 |        0.00 | 50.00 | PIX
+(1 row)
+
+ chaves_estrangeiras 
+---------------------
+                  22
+(1 row)
+

@@ -1,714 +1,389 @@
 # Banco de Dados — Origem
 
-
-
 ## 1. Visão geral
-
-
 
 Este diretório contém os scripts SQL e a documentação do banco de dados do projeto **Origem**, um marketplace voltado ao artesanato pernambucano.
 
-
-
 A estrutura utiliza PostgreSQL e contempla tabelas, relacionamentos, chaves primárias e estrangeiras, restrições de integridade, índices, funções e gatilhos destinados a preservar a consistência dos dados e apoiar as regras de negócio.
-
-
 
 Este documento apresenta os requisitos do ambiente, a organização dos arquivos, os comandos de execução, os procedimentos de verificação e os resultados dos testes registrados.
 
-
-
-Os testes descritos foram realizados no banco de testes `origem_teste`. O banco principal `origem_db` não foi utilizado nos testes de integridade e de dados sintéticos aqui documentados.
-
-
+Os registros históricos utilizam `origem_teste`. Na revalidação de 02/12/2026, a carga sintética utilizou `origem_dados_teste` e os testes automatizados utilizaram `origem_card19_test`. O banco principal `origem_db` permaneceu separado.
 
 ## 2. Requisitos
 
-
-
 Para executar os scripts, são necessários:
 
-
-
 - Docker Desktop;
-
 - Docker Compose;
-
 - PostgreSQL 17;
-
 - PowerShell;
-
 - arquivos SQL disponíveis no repositório.
-
-
 
 O pgAdmin 4 é opcional e pode ser utilizado para consultar tabelas, executar comandos SQL e inspecionar relacionamentos visualmente.
 
-
-
 ## 3. Organização dos arquivos SQL
-
-
 
 Os scripts estão localizados em `database/sql/`.
 
-
-
 | Arquivo | Finalidade |
-
 |---|---|
-
 | `01_create_tables.sql` | Cria as 14 tabelas e suas restrições estruturais. |
-
 | `02_integrity_rules.sql` | Define funções e gatilhos de integridade. |
-
 | `04_create_indexes.sql` | Cria 12 índices adicionais. |
-
-| `03_seed_teste.sql` | Insere dados fictícios para validar relacionamentos e consultas. |
-
-| `10_estrutura_modulo_ia.sql` | Cria o ndice parcial de recomendao e a view `vw_catalogo_recomendacao_ia` para o mdulo de IA. |
-
+| `03_seed_teste.sql` | Insere 29 registros sintéticos e ajusta as sequências das entidades preenchidas. |
+| `05_seed_dados_reais.sql` | Carga de catálogo da aplicação; não integra a carga sintética. |
+| `07_suporte_exclusao_logica_produto.sql` | Acrescenta suporte à exclusão lógica de produtos. |
+| `08_integracao_persistencia.sql` | Complementa a estrutura de persistência. |
+| `09_versao_sessao_usuario.sql` | Estrutura de versionamento de sessão; fora da sequência sintética validada. |
+| `11_regras_integridade_complementares.sql` | Acrescenta restrições complementares. |
+| `10_estrutura_modulo_ia.sql` | Cria o índice parcial de recomendação e a view `vw_catalogo_recomendacao_ia` para o módulo de IA. |
 | `sql_backup/create_tables_backup.sql` | Cópia de segurança da versão inicial do esquema. Não faz parte da sequência normal de execução. |
-
-
 
 **Importante:** antes de executar qualquer script, confira seu conteúdo e o banco selecionado. Scripts de criação podem falhar quando executados sobre objetos existentes ou causar inconsistências quando alterados para contornar erros.
 
-
-
 ## 4. Configuração do ambiente Docker
-
-
 
 O ambiente utiliza um contêiner PostgreSQL com a porta `5432` do contêiner mapeada para a porta `5433` do computador.
 
-
-
 | Configuração | Valor |
-
 |---|---|
-
 | Contêiner | `origem-postgres` |
-
 | Porta no computador | `5433` |
-
 | Porta no contêiner | `5432` |
-
-| Banco de testes | `origem_teste` |
-
+| Banco de carga sintética | `origem_dados_teste` |
+| Banco de regressão utilizado | `origem_card19_test` |
+| Banco sintético alternativo autorizado | `origem_teste` |
 | Banco principal | `origem_db` |
-
 | Usuário PostgreSQL | `origem_user` |
-
-
 
 As credenciais devem ser configuradas localmente. O arquivo `.env` não deve conter informações sensíveis versionadas no Git.
 
-
-
 ### 4.1. Verificar se o contêiner está em execução
-
-
 
 Execute no PowerShell:
 
-
-
 ```powershell
-
 docker ps --filter "name=origem-postgres"
-
 ```
-
-
 
 O contêiner `origem-postgres` deve aparecer na listagem.
 
-
-
 ### 4.2. Verificar a disponibilidade do PostgreSQL
 
-
-
 ```powershell
-
 docker exec origem-postgres pg_isready -U origem_user
-
 ```
-
-
 
 A resposta esperada indica que o servidor está aceitando conexões.
 
-
-
 ### 4.3. Confirmar o acesso ao banco de testes
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "SELECT current_database(), current_user, version();"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "SELECT current_database(), current_user, version();"
 ```
 
-
-
-Confirme que o banco retornado é `origem_teste` antes de executar os testes.
-
-
+Confirme que o banco retornado é `origem_dados_teste` antes de executar os testes.
 
 ## 5. Preparação do banco de testes
 
-
-
-Os scripts de criação devem ser executados em um banco de testes vazio ou em um ambiente preparado especificamente para essa finalidade.
-
-
-
-Antes de iniciar:
-
-
-
-1. Confirme que o contêiner está em execução.
-
-2. Confirme que o banco `origem_teste` existe.
-
-3. Verifique se ele já contém tabelas ou dados.
-
-4. Se o banco já estiver preenchido, não execute novamente os scripts de criação sem avaliar os efeitos.
-
-5. Se for necessário um ambiente limpo, prepare outro banco de testes isolado, preservando o banco principal e os dados existentes.
-
-
-
-Para conferir as tabelas já existentes:
-
-
+Execute na raiz do repositório, com o serviço PostgreSQL disponível. Crie o banco somente se ainda não existir:
 
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "\dt"
-
+docker compose exec -T postgres psql -U origem_user -d postgres -c "SELECT datname FROM pg_database WHERE datname = 'origem_dados_teste';"
 ```
 
+```powershell
+docker compose exec -T postgres psql -U origem_user -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE origem_dados_teste;"
+```
 
+Confirme o destino e verifique se não existem tabelas antes de preparar o esquema:
 
-**Atenção:** não utilize comandos de remoção de banco, tabelas ou volumes como etapa automática de preparação. A limpeza deve ser planejada e limitada ao ambiente de testes.
+```powershell
+docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -c "SELECT current_database();"
+docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -c "\dt"
+```
 
-
+Se o banco já estiver preparado ou preenchido, não repita a criação nem a carga. Não remova bancos, tabelas ou volumes automaticamente. O banco principal e o banco de regressão devem permanecer separados da carga sintética.
 
 ## 6. Ordem de execução
 
+A sequência validada em 02/12/2026 foi:
 
+1. `01_create_tables.sql`
+2. `02_integrity_rules.sql`
+3. `04_create_indexes.sql`
+4. `07_suporte_exclusao_logica_produto.sql`
+5. `08_integracao_persistencia.sql`
+6. `11_regras_integridade_complementares.sql`
+7. `03_seed_teste.sql`
 
-A sequência de preparação do esquema é:
-
-
-
-1. `01_create_tables.sql`;
-
-2. `02_integrity_rules.sql`;
-
-3. `04_create_indexes.sql`;
-
-4. `03_seed_teste.sql`, para inserir os dados sintéticos.
-
-5. `10_estrutura_modulo_ia.sql`, aplicado no banco `origem_db` aps a estrutura/carga para criar o ndice parcial e a view `vw_catalogo_recomendacao_ia`.
-
-
-
-Os três primeiros scripts preparam a estrutura do banco. O quarto insere os registros utilizados na validação dos relacionamentos.
-
-
+Os seis primeiros scripts preparam a estrutura; o último insere os dados sintéticos. Os scripts 05, 09 e 10 não foram aplicados nessa preparação específica. A carga sintética não é executada automaticamente pelo Docker Compose.
 
 ## 7. Como executar os scripts SQL
 
-
-
-Os comandos abaixo devem ser executados no PowerShell, a partir da raiz do repositório, com o contêiner `origem-postgres` em execução.
-
-
-
-O parâmetro `ON_ERROR_STOP=1` faz com que o `psql` interrompa o processamento do script ao encontrar um erro SQL.
-
-
-
-### 7.1. Criar as tabelas
-
-
+### 7.1. Preparar a estrutura
 
 ```powershell
-
-Get-Content .\database\sql\01_create_tables.sql | docker exec -i origem-postgres psql -U origem_user -d origem_teste -v ON_ERROR_STOP=1
-
+chcp 65001
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$scripts = @(
+    '01_create_tables.sql',
+    '02_integrity_rules.sql',
+    '04_create_indexes.sql',
+    '07_suporte_exclusao_logica_produto.sql',
+    '08_integracao_persistencia.sql',
+    '11_regras_integridade_complementares.sql'
+)
+foreach ($script in $scripts) {
+    Get-Content "database/sql/$script" -Raw -Encoding UTF8 |
+        docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -v ON_ERROR_STOP=1
+    if ($LASTEXITCODE -ne 0) { throw "Falha em $script" }
+}
 ```
 
+### 7.2. Inserir os dados sintéticos
 
-
-### 7.2. Criar as funções e os gatilhos
-
-
+Confirme que todas as tabelas estão vazias antes da carga.
 
 ```powershell
-
-Get-Content .\database\sql\02_integrity_rules.sql | docker exec -i origem-postgres psql -U origem_user -d origem_teste -v ON_ERROR_STOP=1
-
+$tabelas = docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -At -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
+if ($LASTEXITCODE -ne 0 -or -not $tabelas) { throw "Falha ao listar tabelas" }
+foreach ($tabela in $tabelas) {
+    $total = docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -At -c "SELECT COUNT(*) FROM $tabela;"
+    if ($LASTEXITCODE -ne 0 -or $total -ne '0') { throw "Tabela nao vazia ou erro: $tabela" }
+}
+Get-Content database/sql/03_seed_teste.sql -Raw -Encoding UTF8 |
+    docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -v ON_ERROR_STOP=1
+if ($LASTEXITCODE -ne 0) { throw 'Falha na carga sintetica' }
 ```
 
+### 7.3. Cuidados
 
+O seed utiliza identificadores fixos, não é idempotente e admite somente `origem_teste` e `origem_dados_teste`. A carga é transacional. `ON_ERROR_STOP=1` interrompe o processamento em caso de erro, mas não torna todos os scripts estruturais uma única transação. Não execute o backup na sequência normal. Não utilize `origem_db` para testes.
 
-### 7.3. Criar os índices
-
-
-
-```powershell
-
-Get-Content .\database\sql\04_create_indexes.sql | docker exec -i origem-postgres psql -U origem_user -d origem_teste -v ON_ERROR_STOP=1
-
-```
-
-
-
-### 7.4. Inserir os dados sintéticos
-
-
-
-Execute somente após preparar a estrutura:
-
-
-
-```powershell
-
-Get-Content .\database\sql\03_seed_teste.sql | docker exec -i origem-postgres psql -U origem_user -d origem_teste -v ON_ERROR_STOP=1
-
-```
-
-
-
-### 7.5. Cuidados durante a execução
-
-
-
-- Os comandos pressupõem os nomes de contêiner, usuário, banco e arquivos apresentados neste documento.
-
-- Execute os scripts de criação apenas em um ambiente preparado para recebê-los.
-
-- Não execute `sql_backup/create_tables_backup.sql` na sequência normal.
-
-- O script `03_seed_teste.sql` utiliza identificadores fixos. Não o execute repetidamente sem preparar um banco limpo ou remover os registros anteriores respeitando as dependências entre tabelas.
-
-- Não redirecione os comandos de teste para `origem_db`.
-
-- `ON_ERROR_STOP=1` interrompe o processamento em caso de erro, mas não garante o desfazimento automático de todas as operações anteriores.
-
-- Uma execução sem erros deve ser complementada pelas consultas de verificação apresentadas na seção seguinte.
-
-
-
-### 7.6. Aplicar a estrutura do mdulo de IA (`10_estrutura_modulo_ia.sql`)
-
-
-
-Execute no banco de destino que contm as tabelas e dados do catlogo utilizados pela aplicao (ex.: `origem_db`):
-
-
-
-```powershell
-
-Get-Content .\database\sql\10_estrutura_modulo_ia.sql -Encoding utf8 | docker exec -i origem-postgres psql -U origem_user -d origem_db -v ON_ERROR_STOP=1
-
-```
-
-
+A estrutura do módulo de IA é tratada separadamente na seção 17.
 
 ## 8. Verificação da estrutura
 
-
-
 Após a execução dos scripts, utilize as consultas a seguir para conferir o esquema.
-
-
 
 ### 8.1. Contar as tabelas
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
 ```
 
-
-
-**Resultado esperado:** `14`, considerando a estrutura documentada para o projeto.
-
-
+**Resultado confirmado em 02/12/2026:** `19` tabelas. O esquema inicial de `01_create_tables.sql` contém 14 tabelas.
 
 ### 8.2. Listar as tabelas
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "\dt"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "\dt"
 ```
 
-
-
-Confira os nomes das tabelas exibidas e compare-os com os definidos em `01_create_tables.sql`.
-
-
+Confira os nomes das tabelas exibidas e compare-os com os definidos nos seis scripts estruturais.
 
 ### 8.3. Contar as chaves estrangeiras
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'public' AND constraint_type = 'FOREIGN KEY';"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'public' AND constraint_type = 'FOREIGN KEY';"
 ```
 
-
-
-O resultado deve ser comparado com a quantidade definida no esquema atual. O registro de testes anterior indicou 16 chaves estrangeiras.
-
-
+Resultado confirmado em 02/12/2026: 22 chaves estrangeiras. O registro histórico do esquema inicial indicava 16.
 
 ### 8.4. Consultar as restrições CHECK
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'public' AND constraint_type = 'CHECK';"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema = 'public' AND constraint_type = 'CHECK';"
 ```
-
-
 
 Essa consulta permite verificar as restrições `CHECK` registradas no esquema. O registro anterior indicou 11 restrições, valor que deve ser reconfirmado após alterações nos scripts.
 
-
-
 ### 8.5. Listar os índices
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "SELECT indexname, tablename FROM pg_indexes WHERE schemaname = 'public' ORDER BY tablename, indexname;"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "SELECT indexname, tablename FROM pg_indexes WHERE schemaname = 'public' ORDER BY tablename, indexname;"
 ```
-
-
 
 A consulta apresenta os índices existentes. Para conferir os 12 índices adicionais, compare os nomes retornados com `04_create_indexes.sql`, sem confundir esses índices com os criados automaticamente para chaves primárias e restrições de unicidade.
 
-
-
 ### 8.6. Listar as funções relacionadas ao estoque
 
-
-
 ```powershell
-
-docker exec origem-postgres psql -U origem_user -d origem_teste -c "SELECT routine_name FROM information_schema.routines WHERE routine_schema = 'public' AND routine_type = 'FUNCTION' ORDER BY routine_name;"
-
+docker exec origem-postgres psql -U origem_user -d origem_dados_teste -c "SELECT routine_name FROM information_schema.routines WHERE routine_schema = 'public' AND routine_type = 'FUNCTION' ORDER BY routine_name;"
 ```
-
-
 
 Confira se a função `baixar_estoque` aparece na listagem.
 
-
-
 ## 9. Controle de estoque
-
-
 
 O banco possui a função `baixar_estoque(p_id_produto, p_quantidade)`, destinada a controlar a baixa de estoque.
 
-
-
 Conforme os testes registrados, a função:
 
-
-
 - rejeita quantidades menores ou iguais a zero;
-
 - utiliza `FOR UPDATE` para bloquear a linha de estoque durante a operação;
-
 - rejeita produtos sem registro de estoque;
-
 - rejeita baixas superiores à quantidade disponível;
-
 - atualiza a quantidade disponível após validar a operação.
-
-
 
 O bloqueio da linha ajuda a evitar inconsistências quando operações concorrentes tentam modificar o mesmo estoque.
 
+O registro do pedido e a baixa de estoque devem ser tratados de forma consistente na transação de checkout.
 
-
-A função deve ser integrada ao fluxo de checkout dentro da mesma transação que registra a venda, de modo que o registro do pedido e a baixa de estoque sejam tratados de forma consistente.
-
-
-
-A integração com o checkout e a prevenção de processamento duplicado de pedidos ainda precisam ser implementadas e testadas na aplicação.
-
-
+Na regressão de 02/12/2026, os testes de confirmações simultâneas do carrinho e pagamentos concorrentes foram aprovados. Isso não comprova, isoladamente, que o checkout utiliza diretamente a função SQL `baixar_estoque`.
 
 ## 10. Regras para peças únicas
 
-
-
 Os gatilhos relacionados às peças únicas impedem estoque superior a uma unidade para produtos classificados dessa forma.
-
-
 
 As regras também tratam a situação em que um produto comum é alterado para peça única enquanto possui mais de uma unidade em estoque.
 
-
-
 Essas validações ajudam a preservar as regras de negócio no banco de dados, complementando as verificações realizadas pela aplicação.
-
-
 
 ## 11. Testes de integridade
 
-
-
-Os testes de integridade registrados foram executados no banco `origem_teste`.
-
-
+Os testes históricos de integridade foram executados no banco `origem_teste`.
 
 | Teste | Resultado registrado |
-
 |---|---|
-
 | Criação das 14 tabelas | Executada |
-
 | Criação das funções e dos gatilhos | Executada |
-
 | Criação dos 12 índices adicionais | Executada |
-
 | Rejeição de CPF não numérico | Testada |
-
 | Rejeição de preço negativo | Testada |
-
 | Rejeição de quantidade negativa no estoque | Testada |
-
 | Rejeição de baixa acima do estoque disponível | Testada |
-
 | Baixa válida de uma unidade | Testada |
-
 | Rejeição de estoque superior a uma unidade para peça única | Testada |
-
 | Rejeição da alteração para peça única com estoque superior a uma unidade | Testada |
-
 | Verificação da remoção dos registros temporários dos testes de integridade | Registrada |
-
-
 
 Esses resultados correspondem aos testes anteriormente registrados e não significam que todos foram repetidos após a última alteração do banco.
 
-
-
 ### 11.1. Como reproduzir os testes
-
-
 
 Para reproduzir uma validação:
 
-
-
 1. Utilize um banco de testes preparado e confirme o nome do banco conectado.
-
 2. Identifique no arquivo SQL a tabela, a coluna e a restrição responsáveis pela regra que será testada.
-
 3. Execute uma operação válida para verificar o comportamento esperado.
-
 4. Execute uma operação inválida, com os dados adequados para acionar a restrição.
-
 5. Confira se o PostgreSQL rejeitou a operação conforme esperado.
-
 6. Verifique se os dados permaneceram consistentes após a tentativa.
-
 7. Registre o comando executado, o resultado obtido e qualquer ajuste necessário.
-
-
 
 Para testar operações que alteram dados, utilize uma transação quando apropriado e confirme que as alterações temporárias foram revertidas. A transação não substitui a verificação dos efeitos de funções e gatilhos.
 
-
-
 Os testes devem utilizar os nomes reais de tabelas e colunas definidos nos scripts. Não execute comandos genéricos de alteração de dados sem antes conferir o esquema.
-
-
 
 ## 12. Validação com dados sintéticos
 
-
-
-O script `03_seed_teste.sql` insere registros fictícios para verificar se as principais entidades estão relacionadas corretamente.
-
-
-
 ### 12.1. Dados utilizados
 
+A carga histórica continha 15 registros. A carga atual, validada em 02/12/2026 no banco `origem_dados_teste`, contém 29 registros em 14 das 19 tabelas.
 
+| Entidade | Quantidade |
+|---|---:|
+| Usuário | 3 |
+| Categoria | 2 |
+| Loja | 1 |
+| Produto | 5 |
+| Estoque | 5 |
+| Imagem | 5 |
+| Endereço de entrega | 1 |
+| Carrinho | 1 |
+| Item de carrinho | 1 |
+| Pedido | 1 |
+| Item de pedido | 1 |
+| Pagamento | 1 |
+| Histórico de pedido | 1 |
+| Avaliação | 1 |
+| **Total** | **29** |
 
-Foram inseridos 15 registros sintéticos no banco `origem_teste`, utilizando identificadores fixos para facilitar a identificação durante as consultas.
+Personalização, recuperação de senha, tentativa de login, ticket e mensagens de ticket permanecem vazias. Os hashes de senha não tiveram autenticação validada; as imagens são ilustrativas.
 
+### 12.2. Cenários
 
+| Produto | Validação | Estoque |
+|---|---|---:|
+| 9001 — Peça de Teste | APROVADA | 5 |
+| 9002 — Produto sem Estoque | APROVADA | 0 |
+| 9003 — Peça Única de Teste | APROVADA | 1 |
+| 9004 — Produto Pendente | PENDENTE | 3 |
+| 9005 — Produto Reprovado | REPROVADA | 3 |
 
-### 12.2. Relacionamentos validados
+### 12.3. Consultas de verificação
 
+```powershell
+docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -c "SELECT p.id_produto, p.nome, p.status_validacao, e.quantidade_disponivel FROM produto p JOIN estoque e ON e.fk_produto_id_produto = p.id_produto ORDER BY p.id_produto;"
+docker compose exec -T postgres psql -U origem_user -d origem_dados_teste -c "SELECT p.id_pedidos, p.status, i.quantidade, i.subtotal, pg.valor FROM pedido p JOIN item_pedido i ON i.fk_pedido_id_pedidos = p.id_pedidos JOIN pagamento pg ON pg.fk_pedido_id_pedidos = p.id_pedidos;"
+```
 
+Cinco consultas relacionais foram aprovadas: catálogo, pedido, carrinho, avaliação e histórico. O pedido possui duas unidades de R$ 25,00, subtotal e pagamento pendente de R$ 50,00, com frete zero. As 12 sequências das tabelas preenchidas apresentaram próximo ID superior ao maior ID existente.
 
-- Produto relacionado à categoria, loja, estoque e imagem.
+### 12.4. Cenários negativos e regressão
 
-- Carrinho relacionado ao usuário e aos itens do carrinho.
+Sete operações inválidas foram rejeitadas: tipo de usuário, categoria inexistente, preço negativo, estoque negativo, estoque superior a uma unidade para peça única, subtotal inconsistente e modalidade de produção inválida. Os estados pendente e reprovado são dados válidos, não violações de integridade.
 
-- Pedido relacionado ao usuário e ao endereço de entrega.
+Os testes automatizados foram executados em `origem_card19_test`, nunca no banco da carga sintética. Configure `DATABASE_URL_TEST` para um banco exclusivo de regressão, com esquema preparado, distinto do banco principal e do banco sintético. As rotinas de limpeza podem excluir registros do banco de regressão.
 
-- Itens do pedido relacionados ao pedido e ao produto.
+```powershell
+npm --prefix backend/app test -- --runTestsByPath tests/relacionamentos-integridade.test.ts tests/revalidacao-integridade.test.ts tests/integracao-persistencia.test.ts tests/recomendacoes-persistencia.test.ts --verbose
+npm --prefix backend/app test
+npm run test:politica
+```
 
-- Pagamento relacionado ao pedido.
+Resultados locais: 53 testes específicos (incluídos nos 277 totais), 22 suítes e 277 testes aprovados, última execução em 43,974 segundos, rastreabilidade 69/69 e zero violações da política. O estado das issues não foi conferido localmente; 23 de 24 casos do backlog estão marcados como automatizados.
 
-- Avaliação relacionada ao usuário e ao produto.
+Relatório: [Preparação e validação dos dados de teste](../docs/testes/dados-de-teste-banco.md).
 
-- Histórico relacionado ao pedido.
-
-
-
-### 12.3. Resultados registrados
-
-
-
-- Inserção de 15 registros de teste concluída com sucesso.
-
-- Consulta do pedido confirmou as relações entre comprador, endereço, produto, item do pedido e pagamento.
-
-- Consulta do produto confirmou as relações com categoria, loja, estoque e imagem.
-
-- Consulta do carrinho confirmou a relação com usuário e produto.
-
-- Consultas de avaliação e histórico confirmaram os respectivos relacionamentos.
-
-- O subtotal calculado foi de R$ 50,00, correspondente a duas unidades de R$ 25,00.
-
-
-
-### 12.4. Cuidados com os dados sintéticos
-
-
-
-O script utiliza identificadores fixos. Antes de repetir a carga:
-
-
-
-- verifique se os registros já existem;
-
-- prepare um banco de testes limpo ou remova os registros anteriores respeitando as dependências entre as tabelas;
-
-- confirme que a operação está sendo realizada em `origem_teste`;
-
-- execute novamente as consultas de validação.
-
-
-
-Não execute o script no banco principal `origem_db`.
-
-
+Evidências: [Banco](../docs/testes/evidencias/dados-de-teste-banco.txt), [Backend](../docs/testes/evidencias/dados-de-teste-backend.txt) e [Política](../docs/testes/evidencias/dados-de-teste-politica.txt).
 
 ## 13. Segurança e boas práticas
 
-
-
 - Não versionar arquivos `.env` que contenham credenciais reais.
-
 - Manter um arquivo `.env.example` sem senhas reais para documentar as variáveis necessárias.
-
 - Utilizar o banco de testes para validar scripts e alterações estruturais.
-
 - Não executar scripts destrutivos sem revisar seu conteúdo e confirmar o banco selecionado.
-
 - Manter os arquivos SQL versionados para rastrear alterações no esquema e nas regras de integridade.
-
 - Conferir os resultados das consultas de verificação após alterações.
-
 - Não considerar um teste aprovado apenas porque o comando foi executado; verificar o resultado esperado.
-
 - Não afirmar compatibilidade com ferramentas de ORM sem validar o esquema efetivamente utilizado pela aplicação.
 
-
-
-## 14. Pendências de integração
-
-
-
-As seguintes atividades permanecem como pontos de validação ou implementação:
-
-
-
-- Validar a compatibilidade do esquema SQL com o `schema.prisma` utilizado pelo backend, caso o Prisma seja o ORM efetivamente adotado.
-
-- Integrar a função de controle de estoque ao fluxo de checkout.
-
-- Implementar e testar a prevenção de processamento duplicado de pedidos.
+## 14. Pendências e limites da validação
 
 - Reproduzir os testes de integridade após mudanças relevantes nos scripts.
+- Registrar falhas, correções e novas execuções.
+- Confirmar a execução desta alteração no GitHub Actions.
+- Validar especificamente a autenticação dos usuários sintéticos e os fluxos que dependam das cinco tabelas complementares, se exigidos pelo escopo.
+- Verificar a utilização direta da função SQL de estoque pelo checkout, caso seja requisito arquitetural.
 
-- Registrar eventuais falhas encontradas, correções realizadas e resultados das novas execuções.
-
-
+A regressão local comprova os comportamentos exercitados pelas suítes, mas não substitui uma auditoria completa de compatibilidade entre todo o esquema SQL e o Prisma.
 
 ## 15. Critérios para considerar a validação concluída
 
-
-
 A validação do banco de dados pode ser considerada concluída para uma versão específica quando:
 
-
-
 - os scripts de criação forem executados sem erros em um banco de testes preparado;
-
 - as tabelas, restrições e índices corresponderem ao esquema esperado;
-
 - as regras de integridade forem verificadas com operações válidas e inválidas;
-
 - os relacionamentos dos dados sintéticos forem confirmados por consultas;
-
 - os resultados forem registrados;
-
 - as pendências de integração forem identificadas separadamente das funcionalidades já testadas.
-
-
 
 A validação do esquema SQL, isoladamente, não comprova a integração completa com o backend ou com o checkout.
 
-
-
 ## 16. Resumo
-
-
 
 Este documento descreve a organização dos scripts SQL, a configuração do ambiente Docker, a sequência de execução, os comandos PowerShell, as consultas de verificação, as regras de integridade e os resultados registrados dos testes com dados sintéticos.
 
+Utilize `origem_dados_teste` para a carga sintética e um banco exclusivo separado para regressão automatizada. O banco principal `origem_db` deve permanecer isolado dos testes.
 
+## 17. Estrutura do módulo de IA (`10_estrutura_modulo_ia.sql`)
 
-O banco `origem_teste` deve ser utilizado para validar mudanças no esquema e nos dados. O banco principal `origem_db` deve permanecer separado dos testes até que as alterações sejam revisadas e aprovadas.
+O script aplica o índice `idx_produto_recomendacao_ativo` e a view `public.vw_catalogo_recomendacao_ia` de forma idempotente, conforme a documentação anterior. Não integra a sequência de carga sintética validada em 02/12/2026.
 
-
-
-## 17. Estrutura do mdulo de IA (`10_estrutura_modulo_ia.sql`)
-
-
-
-Aplica o ndice `idx_produto_recomendacao_ativo` e a view `public.vw_catalogo_recomendacao_ia` de forma idempotente no banco `origem_db`.
-
+A aplicação no banco de catálogo deve ser planejada separadamente, após conferir o destino e os pré-requisitos. Não execute alterações no banco principal como parte dos testes.

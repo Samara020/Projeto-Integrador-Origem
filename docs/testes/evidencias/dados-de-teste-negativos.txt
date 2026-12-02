@@ -1,0 +1,113 @@
+﻿TESTES NEGATIVOS - ORIGEM
+Data: 2026-12-02 09:35:43
+Banco: origem_dados_teste
+
+TN01
+UPDATE usuario SET usuario_tipo = 'VENDEDOR' WHERE id_usuario = 9002;
+BEGIN
+docker : ERROR:  new row for relation "usuario" violates check constraint "ck_usuario_tipo"
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  new row...k_usuario_tipo":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DETAIL:  Failing row contains (9002, Artesão Teste, artesao.teste@example.com, $2a$12$XZS04IjymcUs4910YRcqJONBL1mvLusxmyD5ZwtczpIzg.8WmEo2q, 81999990002, VENDEDOR, 
+null).
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+TN02
+UPDATE produto SET fk_categoria_id_categoria = -1 WHERE id_produto = 9001;
+BEGIN
+docker : ERROR:  insert or update on table "produto" violates foreign key constraint "fk_produto_categoria"
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  insert ...duto_categoria":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DETAIL:  Key (fk_categoria_id_categoria)=(-1) is not present in table "categoria".
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+TN03
+UPDATE produto SET preco = -10 WHERE id_produto = 9001;
+BEGIN
+docker : ERROR:  new row for relation "produto" violates check constraint "ck_produto_preco"
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  new row..._produto_preco":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DETAIL:  Failing row contains (9001, Peça de Teste, Produto aprovado e disponível., Modelagem manual, -10.00, Recife, PRONTA_ENTREGA, f, 9001, 9001, f, f, APROVADA, t, 
+null, null, null, null, null, null, null, 0.50, null, null, null, null).
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+TN04
+UPDATE estoque SET quantidade_disponivel = -1 WHERE fk_produto_id_produto = 9001;
+BEGIN
+docker : ERROR:  new row for relation "estoque" violates check constraint "ck_estoque_quantidade"
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  new row...que_quantidade":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DETAIL:  Failing row contains (9001, -1, 1, 9001).
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+TN05
+UPDATE estoque SET quantidade_disponivel = 2 WHERE fk_produto_id_produto = 9003;
+BEGIN
+docker : ERROR:  Peca unica nao pode ter estoque superior a uma unidade.
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  Peca un... a uma unidade.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CONTEXT:  PL/pgSQL function validar_estoque_peca_unica() line 11 at RAISE
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+TN06
+UPDATE item_pedido SET subtotal = 10 WHERE fk_pedido_id_pedidos = 9001;
+BEGIN
+docker : ERROR:  new row for relation "item_pedido" violates check constraint "ck_item_pedido_subtotal"
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  new row...edido_subtotal":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DETAIL:  Failing row contains (1, 25.00, 10.00, 2, 9001, 9001).
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+TN07
+UPDATE produto SET modalidade_producao = 'Artesanal' WHERE id_produto = 9001;
+docker : ERROR:  new row for relation "produto" violates check constraint "ck_produto_modalidade"
+No linha:13 caractere:18
++ ...    $saida = docker compose exec -T postgres psql -U origem_user -d or ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:  new row...uto_modalidade":String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DETAIL:  Failing row contains (9001, Peça de Teste, Produto aprovado e disponível., Modelagem manual, 25.00, Recife, Artesanal, f, 9001, 9001, f, f, APROVADA, t, null, 
+null, null, null, null, null, null, 0.50, null, null, null, null).
+BEGIN
+
+Codigo de saida: 1
+Resultado: APROVADO
+
+Total aprovado: 7/7
