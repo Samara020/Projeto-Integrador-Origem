@@ -181,6 +181,8 @@ model Pedido {
   itens           ItemPedido[]
   pagamentos      Pagamento[]
   historico       HistoricoPedido[]
+  eventosFila     FilaEventoPedido[]
+  notificacoes    NotificacaoPedido[]
 
   @@index([usuarioId], map: "idx_pedido_usuario")
   @@index([enderecoEntregaId], map: "idx_pedido_endereco")
@@ -327,4 +329,50 @@ model TentativaLogin {
   atualizadoEm DateTime  @default(now()) @map("atualizado_em") @db.Timestamp(6)
 
   @@map("tentativa_login")
+}
+
+model FilaEventoPedido {
+  id              Int       @id(map: "pk_fila_evento_pedido") @default(autoincrement()) @map("id_evento")
+  eventoId        String    @unique(map: "uq_fila_evento_pedido_evento_id") @map("evento_id") @db.VarChar(120)
+  tipoEvento      String    @map("tipo_evento") @db.VarChar(60)
+  versaoPayload   Int       @default(1) @map("versao_payload") @db.SmallInt
+  pedidoId        Int       @map("fk_pedido_id_pedidos")
+  payload         Json
+  status          String    @default("PENDENTE") @db.VarChar(20)
+  tentativas      Int       @default(0)
+  maxTentativas   Int       @default(3) @map("max_tentativas")
+  disponivelEm    DateTime  @default(now()) @map("disponivel_em") @db.Timestamp(6)
+  reservadoPor    String?   @map("reservado_por") @db.VarChar(120)
+  reservadoEm     DateTime? @map("reservado_em") @db.Timestamp(6)
+  lockExpiraEm    DateTime? @map("lock_expira_em") @db.Timestamp(6)
+  processadoEm    DateTime? @map("processado_em") @db.Timestamp(6)
+  falhouEm        DateTime? @map("falhou_em") @db.Timestamp(6)
+  ultimoErro      String?   @map("ultimo_erro") @db.Text
+  resultadoResumo String?   @map("resultado_resumo") @db.Text
+  criadoEm        DateTime  @default(now()) @map("criado_em") @db.Timestamp(6)
+  atualizadoEm    DateTime  @default(now()) @map("atualizado_em") @db.Timestamp(6)
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_fila_evento_pedido_pedido")
+
+  @@index([pedidoId], map: "idx_fila_evento_pedido_pedido")
+  @@index([status, disponivelEm, id], map: "idx_fila_evento_pedido_pendentes")
+  @@map("fila_evento_pedido")
+}
+
+model NotificacaoPedido {
+  id                Int      @id(map: "pk_notificacao_pedido") @default(autoincrement()) @map("id_notificacao")
+  eventoId          String   @map("evento_id") @db.VarChar(120)
+  pedidoId          Int      @map("fk_pedido_id_pedidos")
+  destinatarioTipo  String   @map("destinatario_tipo") @db.VarChar(20)
+  destinatarioEmail String   @map("destinatario_email") @db.VarChar(254)
+  canal             String   @db.VarChar(20)
+  assunto           String   @db.VarChar(200)
+  status            String   @default("ENVIADA") @db.VarChar(20)
+  enviadaEm         DateTime @default(now()) @map("enviada_em") @db.Timestamp(6)
+
+  pedido Pedido @relation(fields: [pedidoId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_notificacao_pedido_pedido")
+
+  @@unique([eventoId, destinatarioTipo, destinatarioEmail], map: "uq_notificacao_pedido_evento_destinatario")
+  @@index([pedidoId], map: "idx_notificacao_pedido_pedido")
+  @@map("notificacao_pedido")
 }
