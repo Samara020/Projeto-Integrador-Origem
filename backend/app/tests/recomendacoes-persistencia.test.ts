@@ -212,7 +212,7 @@ describe(
       await confirmarBancoDeTeste();
       await limparBanco();
 
-      delete process.env.RECOMENDACAO_API_URL;
+      process.env.RECOMENDACAO_API_URL = "";
     });
 
     afterEach(async () => {

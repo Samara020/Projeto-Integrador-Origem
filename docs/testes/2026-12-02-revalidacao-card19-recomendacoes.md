@@ -160,3 +160,26 @@ Os 290 testes automatizados executados foram aprovados. O defeito histórico nã
 Não foram identificadas regressões nas funcionalidades cobertas pela suíte executada.
 
 A implementação encontra-se tecnicamente validada no ambiente local, restando a conferência integral dos critérios originais do cartão e a publicação das alterações no repositório.
+
+## Revalidação após falha no GitHub Actions
+
+A execução inicial no GitHub Actions identificou falhas relacionadas ao isolamento da variável de ambiente `RECOMENDACAO_API_URL`.
+
+A exclusão da variável permitia que o cliente do módulo de IA recuperasse o valor originalmente carregado pelo arquivo de configuração, mantendo a integração habilitada nos cenários destinados exclusivamente ao baseline.
+
+A correção consistiu na atribuição explícita de uma string vazia nos testes unitários e de persistência, preservando a restauração da configuração original após cada teste.
+
+A revalidação local foi executada com `RECOMENDACAO_API_URL=http://localhost:3001`, reproduzindo essa condição de configuração do ambiente de integração contínua.
+
+Resultados:
+
+- Testes unitários de recomendação: 14/14 aprovados.
+- Testes de persistência: 9/9 aprovados.
+- Suíte completa do backend: 22/22 suítes e 277/277 testes aprovados.
+- Tempo de execução da suíte completa: 45,85 segundos.
+- Código de saída: 0.
+- Nenhuma alteração adicional no código de produção.
+
+A evidência atualizada encontra-se em `docs/testes/evidencias/card19-backend.txt`.
+
+A aprovação definitiva no GitHub Actions permanece condicionada à execução do pipeline após a publicação da correção.

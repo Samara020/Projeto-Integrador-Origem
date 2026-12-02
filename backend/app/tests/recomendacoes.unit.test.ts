@@ -121,7 +121,7 @@ describe("Integração de recomendações (Backend <-> Módulo de IA)", () => {
       produtoRepository.buscarPorId as jest.Mock
     ).mockResolvedValue(null);
 
-    delete process.env.RECOMENDACAO_API_URL;
+    process.env.RECOMENDACAO_API_URL = "";
     process.env.RECOMENDACAO_API_KEY = "origem-mockup-key";
   });
 
@@ -475,7 +475,7 @@ describe("Integração de recomendações (Backend <-> Módulo de IA)", () => {
   test.each(["REPROVADA", "PENDENTE"])(
     "exclui produto com status %s das recomendações baseline",
     async (statusValidacao) => {
-      delete process.env.RECOMENDACAO_API_URL;
+      process.env.RECOMENDACAO_API_URL = "";
 
       const catalogo = [
         {
@@ -564,7 +564,7 @@ describe("Integração de recomendações (Backend <-> Módulo de IA)", () => {
       expect(resultadoIA.recomendados.map((p) => p.id)).toEqual(["2013"]);
       expect(resultadoIA.produtosRecomendados.map((p) => p.id)).toEqual(["2013"]);
 
-      delete process.env.RECOMENDACAO_API_URL;
+      process.env.RECOMENDACAO_API_URL = "";
 
       const resultadoBaseline = await produtoService.recomendados({
         produtoId: "2001",
