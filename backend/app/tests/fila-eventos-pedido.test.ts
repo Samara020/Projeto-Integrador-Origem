@@ -1,6 +1,9 @@
+import { readFileSync } from "fs";
+import path from "path";
 import request from "supertest";
 import { criarApp } from "../src/index";
 import prisma from "../src/lib/prisma";
+import { dividirComandos } from "../src/lib/setup-db";
 import { filaEventoPedidoRepository } from "../src/repositories/fila-evento-pedido.repository";
 import {
   construirEventoPedidoCriado,
@@ -139,7 +142,11 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(notificacoes.map((n) => n.destinatarioTipo).sort()).toEqual(["ARTESAO", "COMPRADOR"]);
     expect(notificacoes.every((n) => n.canal === "IN_APP" && n.status === "DISPONIVEL")).toBe(true);
 
-    // Consulta HTTP na aplicacao: comprador ve apenas sua notificacao
+    // Consulta HTTP na aplicacao: sem token retorna 401
+    await request(app).get("/notificacoes").expect(401);
+    await request(app).get(`/pedidos/${pedidoId}/notificacoes`).expect(401);
+
+    // Comprador consulta em /notificacoes, /pedidos/notificacoes e /pedidos/:id/notificacoes
     const resComprador = await request(app)
       .get("/notificacoes")
       .set("Authorization", `Bearer ${token}`)
@@ -155,7 +162,13 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     });
     expect(resComprador.body.notificacoes[0].mensagem).toContain("Jarra de Barro");
 
-    // Artesao consulta notificacoes do pedido e ve apenas sua notificacao
+    const resCompradorPrefixo = await request(app)
+      .get("/pedidos/notificacoes")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+    expect(resCompradorPrefixo.body.notificacoes).toHaveLength(1);
+
+    // Artesao consulta notificacoes do pedido (incluindo alias /api) e ve apenas sua notificacao
     const tokenArtesao = gerarToken(artesao.id, "ARTESAO");
     const resArtesao = await request(app)
       .get(`/pedidos/${pedidoId}/notificacoes`)
@@ -169,13 +182,135 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
       canal: "IN_APP",
     });
 
-    // Terceiro sem vinculo nao visualiza notificacoes do pedido
+    const resArtesaoApi = await request(app)
+      .get(`/api/pedidos/${pedidoId}/notificacoes`)
+      .set("Authorization", `Bearer ${tokenArtesao}`)
+      .expect(200);
+    expect(resArtesaoApi.body.notificacoes).toHaveLength(1);
+
+    // Terceiro sem vinculo recebe 403 Forbidden em GET /pedidos/:id/notificacoes
     const tokenTerceiro = gerarToken(terceiro.id, "COMPRADOR");
-    const resTerceiro = await request(app)
+    await request(app)
       .get(`/pedidos/${pedidoId}/notificacoes`)
       .set("Authorization", `Bearer ${tokenTerceiro}`)
+      .expect(403);
+
+    // Pedido inexistente recebe 404 Not Found
+    await request(app)
+      .get("/pedidos/999999/notificacoes")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(404);
+  });
+
+  test("checkout funciona com worker desligado sem aguardar notificacoes e preserva reserva de estoque", async () => {
+    const { produto, token } = await criarCenarioCheckout(5, 2);
+
+    const resposta = await realizarCheckoutReal(token).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+
+    // Sem nenhum worker rodando, o checkout ja concluiu e reservou estoque
+    const estoque = await prisma.estoque.findUnique({ where: { produtoId: produto.id } });
+    expect(estoque!.quantidadeDisponivel).toBe(3);
+
+    // Evento permanece duravel na fila e nenhuma notificacao foi criada ainda
+    const evento = await filaEventoPedidoRepository.buscarPorEventoId(
+      gerarEventoIdPedidoCriado(pedidoId)
+    );
+    expect(evento!.status).toBe("PENDENTE");
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(0);
+
+    // Quando o worker liga depois, consome o evento pendente
+    const resumo = await executarCicloProcessamento({ workerId: "worker-posterior" });
+    expect(resumo.concluidos).toBe(1);
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
+  });
+
+  test("pedido multiloja consolida itens por artesao e isola leitura por destinatario", async () => {
+    const comprador = await criarUsuarioComprador();
+    const artesaoA = await criarUsuarioArtesao();
+    const artesaoB = await criarUsuarioArtesao();
+    const categoria = await criarCategoria();
+    const lojaA = await criarLoja(artesaoA.id, "Atelie Agreste");
+    const lojaB = await criarLoja(artesaoB.id, "Atelie Sertao");
+    const produtoA1 = await criarProduto(categoria.id, lojaA.id, { nome: "Prato A1", estoque: 5, preco: 50 });
+    const produtoA2 = await criarProduto(categoria.id, lojaA.id, { nome: "Vaso A2", estoque: 5, preco: 70 });
+    const produtoB1 = await criarProduto(categoria.id, lojaB.id, { nome: "Escultura B1", estoque: 5, preco: 90 });
+
+    await prisma.carrinho.create({
+      data: {
+        usuarioId: comprador.id,
+        status: "ATIVO",
+        dataCriacao: new Date(),
+        itens: {
+          create: [
+            { numeroItem: 1, produtoId: produtoA1.id, quantidade: 1, precoUnitario: 50 },
+            { numeroItem: 2, produtoId: produtoA2.id, quantidade: 1, precoUnitario: 70 },
+            { numeroItem: 3, produtoId: produtoB1.id, quantidade: 1, precoUnitario: 90 },
+          ],
+        },
+      },
+    });
+
+    const tokenComprador = gerarToken(comprador.id, "COMPRADOR");
+    const resposta = await realizarCheckoutReal(tokenComprador).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+
+    const ciclo = await executarCicloProcessamento({ workerId: "worker-multiloja" });
+    expect(ciclo.concluidos).toBe(1);
+
+    // 1 notificacao para comprador + 1 consolidada para artesaoA + 1 para artesaoB
+    const notificacoes = await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId);
+    expect(notificacoes).toHaveLength(3);
+
+    const resA = await request(app)
+      .get(`/pedidos/${pedidoId}/notificacoes`)
+      .set("Authorization", `Bearer ${gerarToken(artesaoA.id, "ARTESAO")}`)
       .expect(200);
-    expect(resTerceiro.body.notificacoes).toHaveLength(0);
+    expect(resA.body.notificacoes).toHaveLength(1);
+    expect(resA.body.notificacoes[0].mensagem).toContain("Prato A1");
+    expect(resA.body.notificacoes[0].mensagem).toContain("Vaso A2");
+    expect(resA.body.notificacoes[0].mensagem).not.toContain("Escultura B1");
+
+    const resB = await request(app)
+      .get(`/pedidos/${pedidoId}/notificacoes`)
+      .set("Authorization", `Bearer ${gerarToken(artesaoB.id, "ARTESAO")}`)
+      .expect(200);
+    expect(resB.body.notificacoes).toHaveLength(1);
+    expect(resB.body.notificacoes[0].mensagem).toContain("Escultura B1");
+    expect(resB.body.notificacoes[0].mensagem).not.toContain("Prato A1");
+  });
+
+  test("registra erro de diagnostico sanitizado sem expor PII ou segredos", async () => {
+    const { token } = await criarCenarioCheckout(5, 1);
+    const resposta = await realizarCheckoutReal(token).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+    const eventoId = gerarEventoIdPedidoCriado(pedidoId);
+
+    const ciclo = await executarCicloProcessamento({
+      workerId: "worker-sanitizacao",
+      backoffBaseMs: 0,
+      antesDeEfetivar: async () => {
+        throw new Error(
+          "Erro em postgresql://origem_user:senhaUltraSecreta@db:5432/origem para cliente@teste.com CPF 123.456.789-01 Bearer tok_secreto_xyz"
+        );
+      },
+    });
+
+    expect(ciclo.reagendados).toBe(1);
+    const evento = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
+    expect(evento!.ultimoErro).not.toBeNull();
+    expect(evento!.ultimoErro).not.toContain("senhaUltraSecreta");
+    expect(evento!.ultimoErro).not.toContain("cliente@teste.com");
+    expect(evento!.ultimoErro).not.toContain("123.456.789-01");
+    expect(evento!.ultimoErro).not.toContain("tok_secreto_xyz");
+    expect(evento!.ultimoErro).toContain("[URL_REDIGIDA]");
+    expect(evento!.ultimoErro).toContain("[EMAIL_REDIGIDO]");
+    expect(evento!.ultimoErro).toContain("[CPF_REDIGIDO]");
+    expect(evento!.ultimoErro).toContain("[SEGREDO_REDIGIDO]");
   });
 
   test("queda na janela critica (apos INSERT e antes do commit) faz rollback integral e permite conclusao unica no retry", async () => {
@@ -502,6 +637,108 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
     expect(worker.estaAtivo()).toBe(false);
     const evento = await filaEventoPedidoRepository.buscarPorEventoId(eventoId);
     expect(evento!.status).toBe("CONCLUIDO");
+    expect(
+      await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
+    ).toHaveLength(2);
+  });
+
+  test("migracao 13_fila_eventos_pedido.sql faz upgrade de registros legados (smtp/log e ENVIADA), restabelece CHECKs e e reaplicavel", async () => {
+    const { comprador, artesao, token } = await criarCenarioCheckout(5, 1);
+    const resposta = await realizarCheckoutReal(token).expect(201);
+    const pedidoId = Number(resposta.body.pedidoId);
+    const eventoId = gerarEventoIdPedidoCriado(pedidoId);
+
+    // Simula tabela notificacao_pedido no formato legado (anterior ao upgrade para IN_APP/DISPONIVEL)
+    await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS notificacao_pedido`);
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE notificacao_pedido (
+        id_notificacao INTEGER GENERATED BY DEFAULT AS IDENTITY,
+        evento_id VARCHAR(120) NOT NULL,
+        fk_pedido_id_pedidos INTEGER NOT NULL,
+        destinatario_tipo VARCHAR(20) NOT NULL,
+        destinatario_email VARCHAR(254) NOT NULL,
+        canal VARCHAR(20) NOT NULL,
+        assunto VARCHAR(200) NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'ENVIADA',
+        enviada_em TIMESTAMP NOT NULL DEFAULT NOW(),
+        CONSTRAINT pk_notificacao_pedido PRIMARY KEY (id_notificacao),
+        CONSTRAINT uq_notificacao_pedido_evento_destinatario
+          UNIQUE (evento_id, destinatario_tipo, destinatario_email),
+        CONSTRAINT fk_notificacao_pedido_pedido
+          FOREIGN KEY (fk_pedido_id_pedidos)
+          REFERENCES pedido (id_pedidos),
+        CONSTRAINT ck_notificacao_pedido_destinatario_tipo
+          CHECK (destinatario_tipo IN ('COMPRADOR', 'ARTESAO')),
+        CONSTRAINT ck_notificacao_pedido_canal
+          CHECK (canal IN ('smtp', 'log')),
+        CONSTRAINT ck_notificacao_pedido_status
+          CHECK (status IN ('ENVIADA'))
+      )
+    `);
+
+    // Insere registros legados validos sob os CHECKs antigos (smtp + log, status ENVIADA)
+    await prisma.$executeRaw`
+      INSERT INTO notificacao_pedido (
+        evento_id, fk_pedido_id_pedidos, destinatario_tipo, destinatario_email, canal, assunto, status
+      )
+      VALUES
+        (${eventoId}, ${pedidoId}, 'COMPRADOR', ${comprador.email}, 'smtp', 'Assunto legado comprador', 'ENVIADA'),
+        (${eventoId}, ${pedidoId}, 'ARTESAO', ${artesao.email}, 'log', 'Assunto legado artesao', 'ENVIADA')
+    `;
+
+    const caminhoMigracao = path.resolve(
+      __dirname,
+      "../../../database/sql/13_fila_eventos_pedido.sql"
+    );
+    const sqlMigracao = readFileSync(caminhoMigracao, "utf8").replace(/^\uFEFF/, "");
+    const comandos = dividirComandos(sqlMigracao);
+
+    // Aplica a migracao sobre o estado legado
+    for (const comando of comandos) {
+      await prisma.$executeRawUnsafe(comando);
+    }
+
+    // Registros legados preservados e migrados para a politica nova
+    const migradas = await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId);
+    expect(migradas).toHaveLength(2);
+    expect(migradas.every((n) => n.canal === "IN_APP" && n.status === "DISPONIVEL")).toBe(true);
+    expect(migradas.map((n) => n.usuarioId).sort((a, b) => a - b)).toEqual(
+      [comprador.id, artesao.id].sort((a, b) => a - b)
+    );
+    expect(migradas.map((n) => n.assunto).sort()).toEqual([
+      "Assunto legado artesao",
+      "Assunto legado comprador",
+    ]);
+
+    // Novos CHECKs restabelecidos: rejeitam valores legados 'smtp' e 'ENVIADA'
+    await expect(
+      prisma.$executeRaw`
+        INSERT INTO notificacao_pedido (
+          evento_id, fk_pedido_id_pedidos, fk_usuario_id_usuario, destinatario_tipo, destinatario_email, canal, assunto, status
+        )
+        VALUES (${`${eventoId}:check-canal`}, ${pedidoId}, ${comprador.id}, 'COMPRADOR', ${comprador.email}, 'smtp', 'Invalido', 'DISPONIVEL')
+      `
+    ).rejects.toMatchObject({
+      code: "P2010",
+      meta: { code: "23514", message: expect.stringContaining("ck_notificacao_pedido_canal") },
+    });
+
+    await expect(
+      prisma.$executeRaw`
+        INSERT INTO notificacao_pedido (
+          evento_id, fk_pedido_id_pedidos, fk_usuario_id_usuario, destinatario_tipo, destinatario_email, canal, assunto, status
+        )
+        VALUES (${`${eventoId}:check-status`}, ${pedidoId}, ${comprador.id}, 'COMPRADOR', ${comprador.email}, 'IN_APP', 'Invalido', 'ENVIADA')
+      `
+    ).rejects.toMatchObject({
+      code: "P2010",
+      meta: { code: "23514", message: expect.stringContaining("ck_notificacao_pedido_status") },
+    });
+
+    // Reaplicacao idempotente da migracao nao gera erro e preserva os dados
+    for (const comando of comandos) {
+      await prisma.$executeRawUnsafe(comando);
+    }
     expect(
       await filaEventoPedidoRepository.listarNotificacoesPorPedidoId(pedidoId)
     ).toHaveLength(2);

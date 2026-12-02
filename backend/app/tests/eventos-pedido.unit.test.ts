@@ -2,6 +2,7 @@ import {
   calcularBackoffMs,
   construirEventoPedidoCriado,
   gerarEventoIdPedidoCriado,
+  sanitizarMensagemErro,
   TIPO_EVENTO_PEDIDO_CRIADO,
   validarPayloadPedidoCriado,
   VERSAO_PAYLOAD_PEDIDO_CRIADO,
@@ -81,5 +82,22 @@ describe("Contrato de eventos pós-pedido (testes unitários puros sem banco)", 
     expect(calcularBackoffMs(3, 1000, 10000)).toBe(4000);
     expect(calcularBackoffMs(4, 1000, 10000)).toBe(8000);
     expect(calcularBackoffMs(5, 1000, 10000)).toBe(10000);
+  });
+
+  test("sanitizarMensagemErro redige URLs, credenciais, tokens, e-mails e CPF", () => {
+    const bruto =
+      "Falha ao conectar em postgresql://origem_user:supersecret@localhost:5433/origem_db " +
+      "para cliente@exemplo.com CPF 123.456.789-01 com Bearer tok_abc123 e password=segredo";
+    const limpo = sanitizarMensagemErro(bruto);
+
+    expect(limpo).not.toContain("supersecret");
+    expect(limpo).not.toContain("cliente@exemplo.com");
+    expect(limpo).not.toContain("123.456.789-01");
+    expect(limpo).not.toContain("tok_abc123");
+    expect(limpo).not.toContain("segredo");
+    expect(limpo).toContain("[URL_REDIGIDA]");
+    expect(limpo).toContain("[EMAIL_REDIGIDO]");
+    expect(limpo).toContain("[CPF_REDIGIDO]");
+    expect(limpo).toContain("[SEGREDO_REDIGIDO]");
   });
 });

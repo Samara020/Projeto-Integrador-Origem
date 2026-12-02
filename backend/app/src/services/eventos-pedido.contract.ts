@@ -82,3 +82,24 @@ export function calcularBackoffMs(
   const calculado = baseSegura * Math.pow(2, expoente);
   return Math.min(calculado, tetoSeguro);
 }
+
+/**
+ * Remove credenciais, tokens, URLs de conexao e dados pessoais (e-mail, CPF)
+ * antes de persistir ou registrar mensagens de erro para diagnostico.
+ */
+export function sanitizarMensagemErro(texto: string, limite = 1000): string {
+  const base = (texto || "Erro desconhecido no processamento do evento.").trim();
+  const redigido = base
+    .replace(/(?:postgres(?:ql)?|https?|rediss?|amqps?|smtps?):\/\/[^\s"'<>]+/gi, "[URL_REDIGIDA]")
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [SEGREDO_REDIGIDO]")
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[SEGREDO_REDIGIDO]")
+    .replace(
+      /\b(password|passwd|senha|secret|token|api[_-]?key)\s*[:=]\s*[^\s,;'"&]+/gi,
+      "$1=[SEGREDO_REDIGIDO]"
+    )
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[EMAIL_REDIGIDO]")
+    .replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, "[CPF_REDIGIDO]");
+
+  if (redigido.length <= limite) return redigido;
+  return `${redigido.slice(0, Math.max(0, limite - 3))}...`;
+}

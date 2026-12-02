@@ -319,9 +319,9 @@ Atualiza status de um pedido recebido.
 
 **Body:** `{ status: "string", codigoRastreio?: "string" }`
 
-`GET /notificacoes` e `GET /pedidos/:id/notificacoes` — `autenticar`
+`GET /notificacoes`, `GET /pedidos/notificacoes` e `GET /pedidos/:id/notificacoes` (e aliases `/api/*`) — `autenticar`
 
-Lista notificações persistidas (`IN_APP`) geradas pelo worker assíncrono para o usuário autenticado (comprador ou artesão), filtradas por posse (`fk_usuario_id_usuario`).
+Lista notificações persistidas (`IN_APP`) geradas pelo worker assíncrono para o usuário autenticado (comprador ou artesão). Em `/pedidos/:id/notificacoes`, exige vínculo com o pedido (`404` se inexistente, `403` para terceiros, `401` sem token) e retorna apenas as notificações do destinatário autenticado.
 
 **Resposta (200):** `{ notificacoes: [{ id, eventoId, pedidoId, destinatarioTipo, canal, assunto, mensagem, status, lida, enviadaEm }] }`
 

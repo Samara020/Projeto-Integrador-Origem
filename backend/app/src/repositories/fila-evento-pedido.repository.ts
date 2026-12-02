@@ -1,7 +1,10 @@
 import prisma from "../lib/prisma";
 import { Id, toId } from "../lib/ids";
 import { FILA_PEDIDOS_MAX_TENTATIVAS } from "../config";
-import { PayloadPedidoCriado } from "../services/eventos-pedido.contract";
+import {
+  PayloadPedidoCriado,
+  sanitizarMensagemErro,
+} from "../services/eventos-pedido.contract";
 
 export type StatusEventoFila = "PENDENTE" | "PROCESSANDO" | "CONCLUIDO" | "FALHOU";
 export type TipoDestinatarioNotificacao = "COMPRADOR" | "ARTESAO";
@@ -539,7 +542,10 @@ export const filaEventoPedidoRepository = {
     maxTentativas: number;
     backoffMs: number;
   }): Promise<{ statusFinal: "PENDENTE" | "FALHOU"; atualizado: boolean }> {
-    const mensagemErro = truncarTexto(dados.erro || "Erro desconhecido ao processar evento.");
+    const mensagemErro = sanitizarMensagemErro(
+      dados.erro || "Erro desconhecido ao processar evento.",
+      LIMITE_CARACTERES_ERRO
+    );
     const esgotouTentativas = dados.tentativas >= dados.maxTentativas;
 
     if (esgotouTentativas) {
@@ -713,6 +719,47 @@ export const filaEventoPedidoRepository = {
       ORDER BY enviada_em DESC, id_notificacao DESC
     `;
     return linhas.map(mapearLinhaNotificacao);
+  },
+
+  async buscarParticipantesDoPedido(pedidoId: Id): Promise<{
+    pedidoId: number;
+    compradorId: number;
+    artesaosIds: number[];
+  } | null> {
+    const pedido = await prisma.pedido.findUnique({
+      where: { id: toId(pedidoId) },
+      select: {
+        id: true,
+        usuarioId: true,
+        itens: {
+          select: {
+            produto: {
+              select: {
+                loja: {
+                  select: { usuarioId: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!pedido) return null;
+
+    const artesaosIds = Array.from(
+      new Set(
+        pedido.itens
+          .map((item) => item.produto.loja?.usuarioId)
+          .filter((id): id is number => typeof id === "number")
+      )
+    );
+
+    return {
+      pedidoId: Number(pedido.id),
+      compradorId: Number(pedido.usuarioId),
+      artesaosIds,
+    };
   },
 
   buscarContextoPedidoParaNotificacao(pedidoId: Id) {

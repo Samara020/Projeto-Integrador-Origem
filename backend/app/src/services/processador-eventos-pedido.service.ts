@@ -15,6 +15,7 @@ import {
 } from "../repositories/fila-evento-pedido.repository";
 import {
   calcularBackoffMs,
+  sanitizarMensagemErro,
   TIPO_EVENTO_PEDIDO_CRIADO,
   validarPayloadPedidoCriado,
 } from "./eventos-pedido.contract";
@@ -73,10 +74,11 @@ function formatarMoeda(valor: number): string {
 }
 
 function extrairMensagemErro(erro: unknown): string {
-  if (erro instanceof Error && erro.message.trim()) {
-    return erro.message;
-  }
-  return String(erro || "Erro desconhecido no processamento do evento.");
+  const bruto =
+    erro instanceof Error && erro.message.trim()
+      ? erro.message
+      : String(erro || "Erro desconhecido no processamento do evento.");
+  return sanitizarMensagemErro(bruto);
 }
 
 function montarNotificacoesPedidoCriado(
@@ -99,7 +101,7 @@ function montarNotificacoesPedidoCriado(
     notificacoes.push({
       usuarioId: Number(pedido.usuario.id),
       destinatarioTipo: "COMPRADOR",
-      destinatarioEmail: pedido.usuario.email,
+      destinatarioEmail: pedido.usuario.email.trim().toLowerCase(),
       assunto: `Origem · Pedido #${pedido.id} recebido`,
       mensagem: [
         `Ola, ${pedido.usuario.nome}!`,
@@ -343,7 +345,9 @@ export class WorkerFilaPedidos {
 
     this.cicloAtual = executarCicloProcessamento(this.opcoes)
       .catch((erro) => {
-        this.logger.error("Erro inesperado no ciclo do worker de pedidos:", erro);
+        this.logger.error(
+          `Erro inesperado no ciclo do worker de pedidos: ${extrairMensagemErro(erro)}`
+        );
         return null;
       })
       .finally(() => {

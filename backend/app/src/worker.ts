@@ -4,6 +4,7 @@ if (process.env.VERCEL !== "1" && process.env.ORIGEM_VERCEL_CONTAINER !== "1") {
 
 import prisma from "./lib/prisma";
 import { prepararBanco } from "./lib/setup-db";
+import { sanitizarMensagemErro } from "./services/eventos-pedido.contract";
 import { WorkerFilaPedidos } from "./services/processador-eventos-pedido.service";
 
 async function iniciarWorker(): Promise<void> {
@@ -32,7 +33,10 @@ async function iniciarWorker(): Promise<void> {
 }
 
 iniciarWorker().catch(async (erro) => {
-  console.error("[worker-pedidos] Falha fatal ao iniciar worker:", erro);
+  const mensagem = erro instanceof Error ? erro.message : String(erro);
+  console.error(
+    `[worker-pedidos] Falha fatal ao iniciar worker: ${sanitizarMensagemErro(mensagem)}`
+  );
   await prisma.$disconnect().catch(() => undefined);
   process.exit(1);
 });
