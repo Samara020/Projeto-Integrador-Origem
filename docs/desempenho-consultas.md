@@ -6,13 +6,13 @@ Análise das consultas reais do backend em PostgreSQL, com plano e buffers antes
 
 - Base do repositório: `origin/main` em `9092136`.
 - PostgreSQL 17 no container `origem-postgres` (porta host `5433`), banco descartável `origem_card50_final`.
-- Dados sintéticos de [`massa_representativa.sql`](massa_representativa.sql), carregados após `01`, `02`, `04`, `07`, `08`, `11` e `05_seed_dados_reais.sql`; `ANALYZE` ao final.
+- Dados sintéticos de [`massa_representativa.sql`](evidencias/card50/massa_representativa.sql), carregados após `01`, `02`, `04`, `07`, `08`, `11` e `05_seed_dados_reais.sql`; `ANALYZE` ao final.
 - Massa: 40.014 produtos, 90.000 pedidos, 180.000 itens de pedido, 140.000 avaliações, 80.006 lojas, 30.008 usuários, 90.000 pagamentos; banco com 141 MB.
 - Avaliações: 122.454 `PUBLICADO`, 11.076 `EM_MODERACAO` e 6.470 `REMOVIDO`. Os 11.076 `EM_MODERACAO` são exatamente as mesmas linhas com `motivo` preenchido.
 
 ## 2. Consultas medidas
 
-As consultas abaixo são as que o Prisma emite em produção, com placeholders e `OFFSET`. O SQL completo está em [`consultas_parametrizadas.sql`](consultas_parametrizadas.sql).
+As consultas abaixo são as que o Prisma emite em produção, com placeholders e `OFFSET`. O SQL completo está em [`consultas_parametrizadas.sql`](evidencias/card50/consultas_parametrizadas.sql).
 
 | ID | Origem | Filtro e ordenação | Parâmetros |
 |---|---|---|---|
@@ -27,7 +27,7 @@ As consultas abaixo são as que o Prisma emite em produção, com placeholders e
 2. Aplicar `database/sql/12_indices_desempenho_consultas.sql` (idempotente).
 3. Repetir as mesmas 3 execuções e comparar plano, buffers e mediana dos tempos.
 
-Os tempos absolutos variam com cache e carga da máquina; por isso a evidência principal é a mudança de plano e a queda de buffers. As 12 amostras estão em [`medicoes.csv`](medicoes.csv), e os planos brutos em [`planos_antes.txt`](planos_antes.txt) e [`planos_depois.txt`](planos_depois.txt).
+Os tempos absolutos variam com cache e carga da máquina; por isso a evidência principal é a mudança de plano e a queda de buffers. As 12 amostras estão em [`medicoes.csv`](evidencias/card50/medicoes.csv), e os planos brutos em [`planos_antes.txt`](evidencias/card50/planos_antes.txt) e [`planos_depois.txt`](evidencias/card50/planos_depois.txt).
 
 ## 4. Resultado (mediana de 3 execuções)
 
