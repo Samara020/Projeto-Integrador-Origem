@@ -21,6 +21,7 @@
     "aed:benchmark": "tsx src/aed/benchmarks/analise-complexidade.ts"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
@@ -28,6 +29,7 @@
     "express": "^4.21.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -38,6 +40,7 @@
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^20.16.0",
     "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
     "jest": "^30.5.2",
     "jest-junit": "^17.0.0",
     "prisma": "^5.22.0",

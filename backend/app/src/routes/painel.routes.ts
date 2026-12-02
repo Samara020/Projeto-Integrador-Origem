@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { z } from "zod";
 import { autenticar, artesaoApenas, adminApenas } from "../middleware/auth";
 import { PainelController } from "../controllers/painel.controller";
 import { AdminController } from "../controllers/admin.controller";

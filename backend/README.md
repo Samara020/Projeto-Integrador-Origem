@@ -19,7 +19,7 @@ Esta API funciona como demonstração independente na porta `5000` (com estado e
 3. Uma repetição com o mesmo ID e os mesmos dados devolve o mesmo `pedidoId`, sem novo desconto nem nova mensagem. Reutilizar o ID com dados diferentes retorna `409`.
 4. O processador registra uma notificação simulada e atualiza o estado consultável em `GET /demo/mensagens/{pedidoId}` para `PROCESSADA` ou `FALHOU`.
 
-Se a fila estiver cheia, a compra retorna `503` e o estoque não é descontado. O corpo dos erros contém `mensagem`. O contrato das rotas está em `docs/ContratoDeAPI.md`.
+Se a fila estiver cheia, a compra retorna `503` e o estoque não é descontado. O corpo dos erros contém `mensagem`. Esta API C# de demonstração é separada da API Node/Express e não está incluída no Swagger do backend principal. Consulte `docs/ContratoDeAPI.md` para o contrato Node e as divergências conhecidas; os detalhes desta demonstração permanecem neste README.
 
 ## Evidência reproduzível
 

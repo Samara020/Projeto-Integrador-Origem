@@ -1,40 +1,14 @@
 import { Router } from "express";
-import { z } from "zod";
 import { autenticar, artesaoApenas, adminApenas, compradorApenas } from "../middleware/auth";
 import { validarCorpo } from "../middleware/validacao";
 import { personalizacaoService } from "../services/personalizacao.service";
 import { ProdutosController } from "../controllers/produtos.controller";
 import { validarImagens } from "../lib/imagens";
 import { ErroApp } from "../middleware/error";
+import { schemaPersonalizacao, schemaProduto } from "../schemas/api.schemas";
 
 const router = Router();
 const controller = new ProdutosController();
-
-const schemaProduto = z.object({
-  nome: z.string().min(2),
-  descricao: z.string().optional(),
-  categoria: z.string().min(1),
-  tecnica: z.string().min(1),
-  origem: z.string().min(1),
-  preco: z.number().positive(),
-  modalidadeProducao: z.enum(["PECA_UNICA", "PRONTA_ENTREGA", "SOB_ENCOMENDA"]),
-  estoque: z.number().int().nonnegative(),
-  prazoProducaoDias: z.number().int().nonnegative().nullable().optional(),
-  capacidadeProducao: z.number().int().nonnegative().nullable().optional(),
-  imagens: z
-    .array(z.string())
-    .default([])
-    .superRefine((imagens, ctx) => {
-      const erro = validarImagens(imagens);
-      if (erro) ctx.addIssue({ code: "custom", message: erro });
-    }),
-  sku: z.string().optional(),
-  material: z.string().optional(),
-  dimensoes: z.string().optional(),
-  peso: z.number().positive().optional(),
-  informacoesOrigem: z.string().optional(),
-  certificado: z.string().optional(),
-});
 
 router.get("/", (req, res, next) => controller.listar(req, res).catch(next));
 router.get("/comparar", (req, res, next) => controller.comparar(req, res).catch(next));
@@ -95,7 +69,7 @@ validacaoAdminRouter.put(
 router.use("/admin/produtos", validacaoAdminRouter);
 
 router.post("/:id/personalizacoes", autenticar, compradorApenas,
-  validarCorpo(z.object({ cor: z.string().max(100).optional(), tamanho: z.string().max(100).optional(), inscricao: z.string().max(200).optional(), detalhes: z.string().max(5000).optional(), mensagem: z.string().max(5000) })),
+  validarCorpo(schemaPersonalizacao),
   (req, res, next) => personalizacaoService.criar(req.usuario!.id, req.params.id, req.body).then(p => res.status(201).json(p)).catch(next));
 
 export const rotasDiretasProdutos = Router();

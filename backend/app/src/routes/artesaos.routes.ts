@@ -1,29 +1,12 @@
 import { Request, Response, NextFunction, Router } from "express";
-import { z } from "zod";
 import { autenticar, artesaoApenas } from "../middleware/auth";
 import { artesaoService } from "../services/artesao.service";
 import { ProdutosController } from "../controllers/produtos.controller";
+import { schemaPerfil } from "../schemas/api.schemas";
 
 const router = Router();
 export const rotasDiretasArtesao = Router();
 const produtosController = new ProdutosController();
-
-const schemaPerfil = z.object({
-  nomeArtistico: z.string().trim().min(1, "Informe o nome artístico.").max(150),
-  regiao: z.string().trim().max(150).default(""),
-  biografia: z.string().max(5000).default(""),
-  tecnicas: z.array(z.string().trim().max(100)).max(20).default([]),
-  foto: z.string().max(2_000_000).nullable().optional(),
-  fotoCapa: z.string().max(2_000_000).nullable().optional(),
-  contato: z
-    .object({
-      telefone: z.string().trim().max(20).default(""),
-      redesSociais: z.string().trim().max(200).default(""),
-    })
-    .default({ telefone: "", redesSociais: "" }),
-  certificacoes: z.array(z.string().trim().max(150)).max(20).default([]),
-  dadosBancarios: z.string().trim().max(300).default(""),
-});
 
 const getMeuPerfil = async (req: Request, res: Response, next: NextFunction) => {
   try {

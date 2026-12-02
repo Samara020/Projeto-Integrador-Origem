@@ -4,15 +4,17 @@ const executarComoContainerVercel = process.env.ORIGEM_VERCEL_CONTAINER === "1";
 if (process.env.VERCEL !== "1" && !executarComoContainerVercel) {
   require("dotenv/config");
 }
-import express, { Application } from "express";
+import express, { Application, NextFunction, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
 import { rotaNaoEncontrada, tratarErro } from "./middleware/error";
 import { idsComoTexto } from "./middleware/ids-texto";
 import { montarRotas } from "./routes";
 import { PORT, CORS_ORIGIN } from "./config";
 import { prepararBanco } from "./lib/setup-db";
 import prisma from "./lib/prisma";
+import { openapi } from "./openapi";
 
 export function criarApp(): Application {
   const app = express();
@@ -27,6 +29,27 @@ export function criarApp(): Application {
   );
   app.use(express.json({ limit: "10mb" }));
   app.use(idsComoTexto);
+
+  app.get("/openapi.json", (_req, res) => res.json(openapi));
+  app.use(
+    "/docs",
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+      );
+      next();
+    },
+    swaggerUi.serve,
+    swaggerUi.setup(openapi, {
+      customSiteTitle: "API Origem · Swagger",
+      swaggerOptions: {
+        displayRequestDuration: true,
+        docExpansion: "none",
+        persistAuthorization: false,
+      },
+    })
+  );
 
   // No deploy Vercel, o rewrite público encaminha /api/* para este serviço.
   // Mantemos as rotas sem prefixo para Docker e desenvolvimento local.
