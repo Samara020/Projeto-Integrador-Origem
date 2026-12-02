@@ -103,7 +103,7 @@ router.get(
   (req, res, next) => controller.listarRecebidos(req, res).catch(next)
 );
 
-// PUT /pedidos/artesao/pedidos/:id/status
+// PUT /pedidos/artesao/pedidos/:id/statuss
 router.put(
   "/artesao/pedidos/:id/status",
   autenticar,
