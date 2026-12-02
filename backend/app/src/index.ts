@@ -30,9 +30,11 @@ export function criarApp(): Application {
   app.use(express.json({ limit: "10mb" }));
   app.use(idsComoTexto);
 
-  app.get("/openapi.json", (_req, res) => res.json(openapi));
-  app.use(
-    "/docs",
+  const servirDocs = express.Router();
+servirDocs.get("/openapi.json", (_req, res) => res.json(openapi));
+servirDocs.use(
+  "/docs",
+  
     (_req: Request, res: Response, next: NextFunction) => {
       res.setHeader(
         "Content-Security-Policy",
@@ -50,6 +52,9 @@ export function criarApp(): Application {
       },
     })
   );
+
+  app.use(servirDocs);
+  app.use("/api", servirDocs);
 
   // No deploy Vercel, o rewrite público encaminha /api/* para este serviço.
   // Mantemos as rotas sem prefixo para Docker e desenvolvimento local.
