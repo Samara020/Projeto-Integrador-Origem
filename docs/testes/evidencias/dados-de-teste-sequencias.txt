@@ -1,0 +1,13 @@
+﻿NOTICE:  usuario: maior ID = 9003, proximo ID = 9004, OK
+NOTICE:  produto: maior ID = 9005, proximo ID = 9006, OK
+NOTICE:  categoria: maior ID = 9002, proximo ID = 9004, OK
+NOTICE:  estoque: maior ID = 9005, proximo ID = 9006, OK
+NOTICE:  loja: maior ID = 9001, proximo ID = 9002, OK
+NOTICE:  imagem: maior ID = 9005, proximo ID = 9006, OK
+NOTICE:  carrinho: maior ID = 9001, proximo ID = 9002, OK
+NOTICE:  pedido: maior ID = 9001, proximo ID = 9002, OK
+NOTICE:  endereco_de_entrega: maior ID = 9001, proximo ID = 9002, OK
+NOTICE:  historico_pedido: maior ID = 9001, proximo ID = 9002, OK
+NOTICE:  avaliacao: maior ID = 9001, proximo ID = 9002, OK
+NOTICE:  pagamento: maior ID = 9001, proximo ID = 9002, OK
+DO

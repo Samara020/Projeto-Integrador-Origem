@@ -1,0 +1,21 @@
+
+> frontend@0.1.0 test:unit
+> jest --runInBand --runTestsByPath tests/unit/recomendacoes.test.tsx --verbose
+
+PASS unitário tests/unit/recomendacoes.test.tsx
+  produtosService.recomendados
+    √ envia produtoId e filtros para /produtos/recomendacoes e filtra apenas peças válidas disponíveis (5 ms)
+  Recomendados (seção na página de detalhe do produto)
+    √ exibe skeleton enquanto carrega (10 ms)
+    √ exibe cartões com justificativa da IA e link para detalhes do produto (5 ms)
+    √ oculta a seção quando não há recomendações elegíveis (RF-11) (1 ms)
+    √ exibe estado de erro com ação de tentar novamente em caso de falha (3 ms)
+  Recomendacoes (página /recomendacoes)
+    √ exibe estado vazio com saída para o catálogo quando histórico não gera recomendações (3 ms)
+    √ exibe recomendações personalizadas com motivo da IA e link para a peça (5 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       7 passed, 7 total
+Snapshots:   0 total
+Time:        1.25 s
+Ran all test suites within paths "tests/unit/recomendacoes.test.tsx".

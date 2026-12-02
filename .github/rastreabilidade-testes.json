@@ -355,6 +355,20 @@
       "tipo": "detalhe técnico",
       "motivo": "Validação do tratamento de erros do Prisma pelo middleware e da padronização das respostas HTTP."
     },
+    "backend/app/tests/eventos-pedido.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Contrato de eventos de pedido: identificadores estáveis, validação do payload, cálculo de espera entre tentativas e sanitização de erros."
+    },
+    "backend/app/tests/fila-eventos-pedido.test.ts": {
+      "tipo": "requisito",
+      "casos": [],
+      "hu": [
+        "HU-09",
+        "HU-13",
+        "HU-14"
+      ],
+      "origem": "atribuição"
+    },
     "backend/app/tests/revalidacao-integridade.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Validação das restrições de integridade do PostgreSQL, incluindo unicidade, chaves estrangeiras, campos obrigatórios, domínios, gatilhos e idempotência de pagamento."
@@ -459,6 +473,14 @@
         "HU-02",
         "HU-03",
         "HU-04"
+      ],
+      "origem": "atribuição"
+    },
+    "backend/app/tests/recomendacoes-persistencia.test.ts": {
+      "tipo": "requisito",
+      "casos": [],
+      "hu": [
+        "HU-17"
       ],
       "origem": "atribuição"
     },

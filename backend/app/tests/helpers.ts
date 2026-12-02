@@ -8,6 +8,8 @@ export async function limparBanco() {
   await prisma.personalizacao.deleteMany();
   await prisma.recuperacaoSenha.deleteMany();
   await prisma.historicoPedido.deleteMany();
+  await prisma.$executeRaw`DELETE FROM notificacao_pedido`;
+  await prisma.$executeRaw`DELETE FROM fila_evento_pedido`;
   await prisma.avaliacao.deleteMany();
   await prisma.pagamento.deleteMany();
   await prisma.itemPedido.deleteMany();

@@ -1,0 +1,11 @@
+
+> test:politica
+> node .github/scripts/verificar-quarentena.mjs && node .github/scripts/gestao-testes.mjs
+
+Sem GITHUB_TOKEN e GITHUB_REPOSITORY: o estado das issues citadas não foi conferido.
+Testes pulados ou em quarentena: 0
+Violações da política: 0
+Testes críticos conferidos: 9
+Arquivos de teste na rastreabilidade: 69 de 69
+Casos do backlog marcados como automatizados: 23 de 24
+Violações da gestão dos testes: 0
