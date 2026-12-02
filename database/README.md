@@ -216,6 +216,8 @@ A sequência de preparação do esquema é:
 
 5. `10_estrutura_modulo_ia.sql`, aplicado no banco `origem_db` aps a estrutura/carga para criar o ndice parcial e a view `vw_catalogo_recomendacao_ia`.
 
+6. `07_suporte_exclusao_logica_produto.sql`, `08_integracao_persistencia.sql`, `11_regras_integridade_complementares.sql` e `12_indices_desempenho_consultas.sql` são idempotentes. Com `AUTO_SETUP_DB=true`, o backend os aplica automaticamente. Com `AUTO_SETUP_DB=false`, aplique-os manualmente nessa ordem; o `12` depende da coluna `produto.status_validacao` criada pelo `08`. Detalhes e comando em [`docs/desempenho-consultas.md`](../docs/desempenho-consultas.md).
+
 
 
 Os três primeiros scripts preparam a estrutura do banco. O quarto insere os registros utilizados na validação dos relacionamentos.
