@@ -108,8 +108,11 @@ const calcularScoreBaseline = (
     number,
   ][]) {
     const valorContexto = contexto[atributo];
+
     if (!valorContexto) continue;
+
     pesoTotal += peso;
+
     if (atributosIguais(valorContexto, atributoDoProduto(candidato, atributo))) {
       score += peso;
     }
@@ -144,7 +147,9 @@ const recomendarBaseline = (
     const compativeis = candidatos
       .filter((candidato) => {
         const idTexto = String(candidato.id);
+
         if (idsSelecionados.has(idTexto)) return false;
+
         return estagio.every((atributo) =>
           atributosIguais(
             contexto[atributo],
@@ -158,14 +163,20 @@ const recomendarBaseline = (
       }))
       .sort((a, b) => {
         if (b.score !== a.score) return b.score - a.score;
-        return String(a.candidato.id).localeCompare(String(b.candidato.id));
+
+        return String(a.candidato.id).localeCompare(
+          String(b.candidato.id)
+        );
       });
 
     for (const { candidato } of compativeis) {
       const idTexto = String(candidato.id);
+
       if (idsSelecionados.has(idTexto)) continue;
+
       idsSelecionados.add(idTexto);
       selecionados.push(paraProdutoRecomendado(candidato));
+
       if (selecionados.length >= limite) return selecionados;
     }
   }
@@ -178,11 +189,12 @@ async function buscarReferencia(
   porId: Map<string, any>
 ): Promise<any | null> {
   const noCatalogo = porId.get(produtoId);
+
   if (noCatalogo) return noCatalogo;
+
   try {
     return await produtoRepository.buscarPorId(produtoId);
   } catch {
-    // ID inválido: sem produto de referência, retorna lista vazia sem quebrar.
     return null;
   }
 }
@@ -199,19 +211,27 @@ export const recomendacaoService = {
     const limite = normalizarLimite(filtros.limite);
 
     const catalogoBruto = await produtoRepository.catalogoParaRecomendacao();
+
     const catalogoAprovado = catalogoBruto.filter(
-      (p: any) => (p.statusValidacao ?? "APROVADA") === "APROVADA"
+      (p: any) =>
+        p.statusValidacao === "APROVADA" &&
+        !p.pausado &&
+        !p.excluido
     );
+
     const porId = new Map<string, any>(
       catalogoAprovado.map((p: any) => [String(p.id), p])
     );
+
     const catalogoDisponivel = catalogoAprovado.filter(
       (p: any) => quantidadeDe(p) > 0
     );
 
     let produtoReferencia: any = null;
+
     if (produtoId) {
       produtoReferencia = await buscarReferencia(produtoId, porId);
+
       if (!produtoReferencia) {
         return {
           recomendados: [],
@@ -221,11 +241,11 @@ export const recomendacaoService = {
       }
     }
 
-    // Sem produto de referência e sem filtros: retorna peças disponíveis em destaque do catálogo.
     if (!produtoId && !categoria && !tecnica && !regiao) {
       const destaques = catalogoDisponivel
         .slice(0, limite)
         .map((p: any) => paraProdutoRecomendado(p));
+
       return {
         recomendados: destaques,
         produtosRecomendados: destaques,
@@ -242,6 +262,7 @@ export const recomendacaoService = {
     if (moduloIaConfigurado()) {
       const itensCatalogoIA: ItemCatalogoIA[] =
         catalogoAprovado.map(paraItemCatalogoIA);
+
       if (produtoReferencia && !porId.has(String(produtoReferencia.id))) {
         itensCatalogoIA.push({
           ...paraItemCatalogoIA(produtoReferencia),
@@ -262,18 +283,24 @@ export const recomendacaoService = {
 
       if (sugestoesIA !== null) {
         const vistos = new Set<string>();
+
         const recomendados = sugestoesIA
           .map((item) => {
             if (vistos.has(item.product_id)) return null;
+
             if (
               produtoReferencia &&
               item.product_id === String(produtoReferencia.id)
             ) {
               return null;
             }
+
             const produto = porId.get(item.product_id);
+
             if (!produto || quantidadeDe(produto) <= 0) return null;
+
             vistos.add(item.product_id);
+
             return paraProdutoRecomendado(produto, {
               motivo: item.reason,
               score: item.score,
