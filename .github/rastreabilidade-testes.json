@@ -462,6 +462,14 @@
       ],
       "origem": "atribuição"
     },
+    "backend/app/tests/recomendacoes-persistencia.test.ts": {
+      "tipo": "requisito",
+      "casos": [],
+      "hu": [
+        "HU-17"
+      ],
+      "origem": "atribuição"
+    },
     "backend/app/tests/recomendacoes.unit.test.ts": {
       "tipo": "requisito",
       "casos": [],
