@@ -92,3 +92,98 @@ $$\text{Speedup} = \frac{T_{\text{seq}}}{T_{\text{par}}}$$
 
 ### Benchmark E2E de interface (Cypress)
     npm --prefix e2e test -- --spec cypress/e2e/desempenho.cy.js
+
+## 9. Benchmark de rede HTTP e painel de telemetria
+
+### Métricas e escopo
+
+O coletor `scripts/benchmark-rede.mjs` faz cinco requisições sequenciais de aquecimento
+(descartadas) e, por padrão, 100 requisições medidas por cenário. `BENCH_WARMUPS`,
+`BENCH_REPEATS` e `BENCH_TIMEOUT_MS` permitem ajustar aquecimento, repetições e timeout.
+Os cenários `api` e `modulo-ia` consultam, respectivamente, `/health` do backend e
+`/readyz` do módulo de IA. Cada chamada tem timeout configurável, e as amostras brutas
+são exportadas para CSV com o horário, ambiente, status HTTP, duração e bytes recebidos.
+Use `--saida=caminho.csv` para escolher o arquivo, `--anexar` para acrescentar amostras,
+`BACKEND_URL` e `IA_BASE_URL` para apontar a outros endereços.
+
+- **Latência:** média, mínimo, máximo, P95 e P99 em milissegundos. Os percentis usam o
+  método nearest-rank (índice `ceil(N × p) - 1`) e incluem requisições com falha que
+  tenham uma duração observável, inclusive timeout.
+- **Vazão:** respostas HTTP bem-sucedidas por segundo e bytes de corpo recebidos por
+  segundo (KB/s, base 1024), no intervalo medido.
+- **Perda HTTP:** requisições com resposta não-2xx, erro de conexão ou timeout dividido
+  pelo total de tentativas. Isso é perda observada de requisições na camada HTTP e **não**
+  mede perda de pacotes IP/ICMP.
+- **Jitter:** média aritmética de `|Lᵢ − Lᵢ₋₁|` entre latências consecutivas, seguindo a
+  ideia de variação entre atrasos (RFC 3550). O script também informa desvio-padrão
+  populacional; são estatísticas distintas e não intercambiáveis.
+- **Recursos:** CPU do SO amostrada antes/depois do lote, RSS e heap do processo do
+  coletor ao final do lote, além das contagens da fila PostgreSQL (quando a leitura
+  autenticada de telemetria está disponível). Não interprete RSS/heap do coletor como
+  memória do backend.
+
+### Execução reproduzível
+
+Com os serviços locais ativos:
+
+```sh
+node scripts/benchmark-rede.mjs --cenario=api --cenario=modulo-ia
+```
+
+Para registrar também cada resumo no histórico em memória do painel, forneça
+`ADMIN_BEARER_TOKEN` de um administrador. O histórico é limitado a 30 itens por
+instância do backend, não persistido e não compartilhado entre réplicas; o CSV continua
+sendo o artefato bruto para análise. Por exemplo:
+
+```sh
+ADMIN_BEARER_TOKEN="<token>" node scripts/benchmark-rede.mjs \
+  --cenario=api --cenario=modulo-ia --saida=docs/benchmark_rede_brutas.csv
+```
+
+O painel `/painel/admin/monitoramento` consulta `GET /admin/monitoramento/rede` a cada
+15 segundos. Ele apresenta as últimas métricas publicadas, saúde de API/PostgreSQL/IA,
+CPU do SO, memória do backend, filas duráveis e uma série histórica local à instância.
+Limiar inicial de alerta visual: P95 acima de 500 ms, falhas HTTP acima de 1%, jitter
+acima de 100 ms ou serviço indisponível. Esses valores são indicadores operacionais
+provisórios, não SLOs validados; devem ser recalibrados com medições em carga e metas do
+negócio.
+
+### Resultados desta execução e interpretação
+
+Execução local em **2026-12-03 16:58 UTC**, 5 warm-ups descartados e 100 chamadas
+sequenciais por endpoint. O benchmark atingiu os serviços publicados em `localhost`,
+com backend, PostgreSQL e módulo IA em containers Docker. Ambiente reportado pelo
+coletor: Linux `6.8.0-1070-azure`, AMD EPYC 9V74, 2 CPUs disponíveis, Node
+`v24.22.2`. Amostras brutas: [`benchmark_rede_brutas.csv`](./benchmark_rede_brutas.csv),
+commit `566094a`.
+
+| Cenário | Latência média | Mín. / máx. | P95 / P99 | Vazão | Transferência | Falhas HTTP | Jitter | Desvio-padrão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API `/health` | 1,82 ms | 1,15 / 7,24 ms | 2,98 / 4,50 ms | 544,35 req/s | 7,97 KB/s | 0/100 (0%) | 0,52 ms | 0,83 ms |
+| IA `/readyz` | 1,56 ms | 1,13 / 6,30 ms | 2,95 / 4,38 ms | 637,28 req/s | 0,62 KB/s | 0/100 (0%) | 0,38 ms | 0,74 ms |
+
+Durante os lotes, o coletor observou CPU total do SO de `81,1%` na chamada da API e
+`71,0%` na chamada da IA; seu próprio processo terminou com RSS/heap de `87,6/12,2 MB`
+e `91,5/10,7 MB`, respectivamente. As filas PostgreSQL estavam em `0` pendentes,
+`0` processando e `0` falhas. Uma consulta separada ao endpoint administrativo
+confirmou API e PostgreSQL operacionais, IA operacional (`/readyz` em 3,53 ms) e os
+dois resumos presentes no histórico.
+
+As respostas foram rápidas e não houve falhas HTTP nos lotes observados. O endpoint
+`/health` faz uma consulta simples ao banco, enquanto `/readyz` mede a sonda de
+disponibilidade da IA; esses tempos são de ponta a ponta no caminho local até os
+containers, não uma medição de internet ou de usuários externos. A diferença entre
+média e máximo (até 7,24 ms) mostra alguma variação, mas P95/P99 abaixo de 5 ms e
+jitter abaixo de 1 ms nesta pequena carga não apontam cauda relevante neste ensaio.
+Como há exatamente 100 amostras, P99 fica próximo ao extremo superior e é uma
+estimativa grosseira, não um SLO ou garantia de capacidade. A vazão resulta de
+requisições sequenciais e não representa concorrência máxima.
+
+CPU reportada é uma leitura grosseira do host compartilhado e inclui trabalho alheio
+ao teste; não atribua os 71–81% ao backend ou à IA. RSS/heap são do processo Node do
+coletor, não dos containers de serviço. A ausência de falhas de requisição HTTP não
+prova ausência de perda IP. Em operação real, caudas de latência e jitter elevados
+podem alongar checkout e atrasar consumo da fila; falhas/retries aumentam a carga e
+exigem idempotência para não repetir baixa de estoque ou pagamento. Para avaliar tais
+efeitos, execute carga concorrente representativa, mantenha séries mais longas e
+colete métricas de rede diretamente no host/infraestrutura.

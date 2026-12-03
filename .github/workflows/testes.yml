@@ -108,6 +108,11 @@ jobs:
           cache: pip
           cache-dependency-path: modulo-ia/requirements.txt
 
+      - name: Preparar .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
       - name: Cache do binário do Cypress
         uses: actions/cache@v6
         with:
@@ -140,6 +145,20 @@ jobs:
       # para uma falha ali não esconder o resultado dele.
       - name: Testes Unitários
         run: npm run test:unit
+
+      - name: Teste de integração do motor AED C++
+        run: npm --prefix backend/app run test:unit -- --runInBand tests/aed-cli-adapter.unit.test.ts
+
+      - name: Compilar demonstração de concorrência .NET
+        run: dotnet build backend/backend/Origem.Concorrencia/Origem.Concorrencia.csproj --configuration Release
+
+      - name: Teste de estresse concorrente .NET
+        run: |
+          dotnet run --no-build --configuration Release --project backend/backend/Origem.Concorrencia/Origem.Concorrencia.csproj --no-launch-profile -- --urls http://127.0.0.1:5000 > /tmp/origem-concorrencia.log 2>&1 &
+          demo_pid=$!
+          trap 'kill "$demo_pid" 2>/dev/null || true' EXIT
+          timeout 30 bash -c 'until curl -sf http://127.0.0.1:5000/demo/saude > /dev/null; do sleep 1; done'
+          pwsh -NoProfile -File backend/testar-demo.ps1 -BaseUrl http://127.0.0.1:5000 -RequisicoesConcorrentes 32
 
       - name: Gerar Prisma Client e compilar backend
         if: ${{ !cancelled() }}

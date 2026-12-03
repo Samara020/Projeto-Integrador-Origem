@@ -173,6 +173,40 @@ export const schemaStatusTicket = z.object({
   status: z.enum(["ABERTO", "ESCALADO_HUMANO", "RESOLVIDO"]),
 });
 
+export const schemaResultadoBenchmark = z
+  .object({
+    medidoEm: z.string().datetime(),
+    cenario: z.string().trim().min(1).max(80),
+    destino: z.string().trim().min(1).max(120),
+    totalRequisicoes: z.number().int().positive().max(100_000),
+    requisicoesBemSucedidas: z.number().int().nonnegative(),
+    requisicoesFalhas: z.number().int().nonnegative(),
+    timeouts: z.number().int().nonnegative(),
+    latenciaMs: z.object({
+      media: z.number().nonnegative(),
+      minimo: z.number().nonnegative(),
+      maximo: z.number().nonnegative(),
+      p95: z.number().nonnegative(),
+      p99: z.number().nonnegative(),
+    }),
+    desvioPadraoMs: z.number().nonnegative(),
+    jitterMs: z.number().nonnegative(),
+    vazao: z.object({
+      requisicoesPorSegundo: z.number().nonnegative(),
+      kilobytesPorSegundo: z.number().nonnegative(),
+      bytesTransferidos: z.number().int().nonnegative(),
+    }),
+    perdaPercentual: z.number().min(0).max(100),
+  })
+  .strict()
+  .refine(
+    (resultado) =>
+      resultado.requisicoesBemSucedidas + resultado.requisicoesFalhas ===
+        resultado.totalRequisicoes &&
+      resultado.timeouts <= resultado.requisicoesFalhas,
+    { message: "Contagens de requisição inconsistentes." },
+  );
+
 export const schemaFrete = z.object({
   cep: z.string().regex(/^\d{5}-?\d{3}$/, "CEP inválido."),
   pesoKg: z.number().positive().max(1000),

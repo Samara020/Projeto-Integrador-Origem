@@ -214,7 +214,7 @@ O Cypress aprovou **10/11** casos do spec de acesso, **2/3** de cadastro de peç
 
 ## Evidências técnicas
 
-- [unit-jest.xml](unit-jest.xml), [unit-pytest.xml](unit-pytest.xml), [api-jest.xml](api-jest.xml), [api-pytest.xml](api-pytest.xml) e relatórios `e2e-*.xml` na pasta `relatorios/`.
+- Relatórios JUnit citados: `relatorios/unit-jest.xml`, `relatorios/unit-pytest.xml`, `relatorios/api-jest.xml` e `relatorios/api-pytest.xml`. São artefatos gerados durante a execução e não estão versionados neste checkout; os resultados resumidos constam na tabela acima.
 - Capturas e vídeos Cypress em `e2e/cypress/screenshots/` e `e2e/cypress/videos/`; os artefatos mais recentes registram as falhas funcionais na rodada com Fake API.
 - Código de apoio: `frontend/src/services/`, `frontend/src/app/`, `frontend/tests/`, `e2e/cypress/e2e/` e `modulo-ia/tests/`.
 

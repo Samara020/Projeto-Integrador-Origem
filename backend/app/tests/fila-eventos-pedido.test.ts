@@ -551,11 +551,14 @@ describe("Fila duravel e processamento assincrono pos-pedido (card #20)", () => 
       await new Promise((resolve) => setTimeout(resolve, 40));
     };
 
-    const resultados = await Promise.all([
-      executarCicloProcessamento({ workerId: "worker-c1", antesDeEfetivar: atrasoControlado }),
-      executarCicloProcessamento({ workerId: "worker-c2", antesDeEfetivar: atrasoControlado }),
-      executarCicloProcessamento({ workerId: "worker-c3", antesDeEfetivar: atrasoControlado }),
-    ]);
+    const resultados = await Promise.all(
+      Array.from({ length: 8 }, (_, indice) =>
+        executarCicloProcessamento({
+          workerId: `worker-c${indice + 1}`,
+          antesDeEfetivar: atrasoControlado,
+        })
+      )
+    );
 
     const totalReivindicados = resultados.reduce((soma, r) => soma + r.reivindicados, 0);
     const totalConcluidos = resultados.reduce((soma, r) => soma + r.concluidos, 0);

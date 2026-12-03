@@ -111,7 +111,12 @@ export default function DashboardAdmin() {
       {dados && !semDados && (
         <>
           <section id="visao-geral" aria-labelledby="admin-titulo" className="flex flex-col gap-4">
-            <h1 id="admin-titulo" className="font-titulo text-h1 font-bold text-tinta">O pulso do marketplace, em um só lugar.</h1>
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+              <h1 id="admin-titulo" className="font-titulo text-h1 font-bold text-tinta">O pulso do marketplace, em um só lugar.</h1>
+              <Link href="/painel/admin/monitoramento" className="inline-flex min-h-10 w-fit items-center text-apoio font-semibold text-terracota hover:text-terracota-escura">
+                Abrir monitoramento de rede
+              </Link>
+            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
               {cartoes.map((cartao) => {
                 const valor =

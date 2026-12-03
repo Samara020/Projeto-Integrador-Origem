@@ -23,6 +23,7 @@ import {
   schemaStatus,
   schemaStatusTicket,
   schemaTicket,
+  schemaResultadoBenchmark,
 } from "./schemas/api.schemas";
 
 extendZodWithOpenApi(z);
@@ -42,6 +43,7 @@ const schemas = {
   ShippingQuote: registry.register("ShippingQuote", schemaFrete),
   AdminProfileUpdate: registry.register("AdminProfileUpdate", schemaPerfilAdmin),
   AdminPasswordUpdate: registry.register("AdminPasswordUpdate", schemaSenhaAdmin),
+  NetworkBenchmark: registry.register("NetworkBenchmark", schemaResultadoBenchmark),
   Registration: registry.register(
     "Registration",
     z.object({
@@ -530,6 +532,63 @@ const endpoints: Endpoint[] = [
     example: { totalUsuarios: 10, totalArtesaos: 3, totalProdutos: 20, totalVendas: 5, volumeTransacionadoGlobal: 2400, validacoesPendentes: 2, denunciasPendentes: 1, ticketsSuporte: 2, ticketsUrgentes: 1, usuariosRecentes: [], usuariosCadastrados: [], artesaosCadastrados: [] },
   },
   {
+    method: "get", path: "/admin/monitoramento/rede", tag: "Sistema", summary: "Consultar telemetria de rede e sistema",
+    roles: ["ADMINISTRADOR"],
+    description: "Retorna estados observados da API, PostgreSQL e módulo de IA, métricas do processo/SO, filas de eventos e até 30 resultados recentes de benchmark. O histórico é local à instância do backend.",
+    example: {
+      coletadoEm: "2026-12-03T16:00:00.000Z",
+      servicos: {
+        api: { status: "operacional" },
+        postgres: { status: "operacional", erro: null },
+        moduloIa: { status: "operacional", latenciaMs: 8.2, httpStatus: 200 },
+      },
+      sistema: {
+        cpuSistemaPercentual: 12.4,
+        intervaloCpuMs: 15000,
+        memoria: { rssBytes: 120000000, heapUsadoBytes: 40000000, heapTotalBytes: 60000000, memoriaSistemaTotalBytes: 16000000000, memoriaSistemaLivreBytes: 6000000000, uptimeSegundos: 12000 },
+      },
+      filas: { eventosPedidoPendentes: 2, eventosPedidoProcessando: 1, eventosPedidoFalhos: 0 },
+      historico: [],
+    },
+    errors: [401, 403, 500],
+  },
+  {
+    method: "post", path: "/admin/monitoramento/rede/benchmarks", tag: "Sistema", summary: "Registrar resultado do benchmark de rede",
+    description: "Registra um resumo agregado de benchmark HTTP no histórico em memória da instância. Métricas representam requisições HTTP, não captura de perda em camada IP.",
+    bodySchema: "NetworkBenchmark",
+    bodyExample: {
+      medidoEm: "2026-12-03T16:00:00.000Z",
+      cenario: "api",
+      destino: "backend /health",
+      totalRequisicoes: 100,
+      requisicoesBemSucedidas: 100,
+      requisicoesFalhas: 0,
+      timeouts: 0,
+      latenciaMs: { media: 6.2, minimo: 2.1, maximo: 17.4, p95: 12.5, p99: 17.4 },
+      desvioPadraoMs: 3.1,
+      jitterMs: 2.8,
+      vazao: { requisicoesPorSegundo: 140, kilobytesPorSegundo: 72, bytesTransferidos: 52400 },
+      perdaPercentual: 0,
+    },
+    example: {
+      medidoEm: "2026-12-03T16:00:00.000Z",
+      cenario: "api",
+      destino: "backend /health",
+      totalRequisicoes: 100,
+      requisicoesBemSucedidas: 100,
+      requisicoesFalhas: 0,
+      timeouts: 0,
+      latenciaMs: { media: 6.2, minimo: 2.1, maximo: 17.4, p95: 12.5, p99: 17.4 },
+      desvioPadraoMs: 2.8,
+      jitterMs: 2.8,
+      vazao: { requisicoesPorSegundo: 140, kilobytesPorSegundo: 72, bytesTransferidos: 52400 },
+      perdaPercentual: 0,
+    },
+    status: 201,
+    roles: ["ADMINISTRADOR"],
+    errors: [400, 401, 403],
+  },
+  {
     method: "get", path: "/admin/perfil", tag: "Painéis", summary: "Consultar perfil administrativo",
     roles: ["ADMINISTRADOR"], description: "Retorna nome, e-mail, função e telefone. A resposta real não inclui criadoEm.",
     example: { nome: "Equipe Origem", email: "admin@example.com", funcao: "Curadoria", telefone: "" }, errors: [401, 403, 404],
@@ -753,6 +812,8 @@ const aliases: Array<{ method: HttpMethod; path: string; source: string }> = [
   { method: "put", path: "/painel/artesao/envio/configuracoes", source: "/artesao/envio/configuracoes" },
   { method: "post", path: "/painel/envios/cotacao", source: "/envios/cotacao" },
   { method: "get", path: "/painel/admin/painel/metricas", source: "/admin/painel/metricas" },
+  { method: "get", path: "/painel/admin/monitoramento/rede", source: "/admin/monitoramento/rede" },
+  { method: "post", path: "/painel/admin/monitoramento/rede/benchmarks", source: "/admin/monitoramento/rede/benchmarks" },
   { method: "get", path: "/painel/admin/perfil", source: "/admin/perfil" },
   { method: "put", path: "/painel/admin/perfil", source: "/admin/perfil" },
   { method: "put", path: "/painel/admin/senha", source: "/admin/senha" },

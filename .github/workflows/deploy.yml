@@ -1,0 +1,158 @@
+name: Entrega contínua
+
+on:
+  workflow_run:
+    workflows: ["Testes no merge na main"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-origem-main
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar imagens no GHCR
+    if: >-
+      ${{
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        vars.ORIGEM_DEPLOY_ENABLED == 'true'
+      }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_tag: ${{ steps.versao.outputs.sha }}
+      image_prefix: ${{ steps.versao.outputs.prefix }}
+    steps:
+      - name: Baixar o commit aprovado
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Definir tag de versão pelo SHA do commit
+        id: versao
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA de origem inválido."; exit 1; }
+          prefix="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+
+      - name: Validar URLs públicas do frontend
+        env:
+          SITE_URL: ${{ vars.ORIGEM_SITE_URL }}
+          API_URL: ${{ vars.ORIGEM_API_URL }}
+        run: |
+          [[ "$SITE_URL" == https://* ]] || { echo "Configure ORIGEM_SITE_URL com HTTPS."; exit 1; }
+          [[ "$API_URL" == https://* ]] || { echo "Configure ORIGEM_API_URL com HTTPS."; exit 1; }
+
+      - name: Preparar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir e publicar backend com motor AED C++
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/app/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.versao.outputs.prefix }}/backend:${{ steps.versao.outputs.sha }}
+            ${{ steps.versao.outputs.prefix }}/backend:main
+
+      - name: Testar, construir e publicar módulo de IA
+        uses: docker/build-push-action@v6
+        with:
+          context: ./modulo-ia
+          file: ./modulo-ia/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.versao.outputs.prefix }}/modulo-ia:${{ steps.versao.outputs.sha }}
+            ${{ steps.versao.outputs.prefix }}/modulo-ia:main
+
+      - name: Construir e publicar frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ vars.ORIGEM_SITE_URL }}
+            NEXT_PUBLIC_API_URL=${{ vars.ORIGEM_API_URL }}
+            NEXT_PUBLIC_CONCORRENCIA_API_URL=${{ vars.ORIGEM_CONCORRENCIA_API_URL }}
+          tags: |
+            ${{ steps.versao.outputs.prefix }}/frontend:${{ steps.versao.outputs.sha }}
+            ${{ steps.versao.outputs.prefix }}/frontend:main
+
+  implantar:
+    name: Implantar e verificar saúde
+    needs: publicar
+    if: ${{ needs.publicar.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Baixar os arquivos de implantação
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          sparse-checkout: |
+            compose.deploy.yaml
+            .github/scripts/deploy-compose.sh
+
+      - name: Validar configuração de acesso ao host
+        env:
+          DEPLOY_HOST: ${{ secrets.ORIGEM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.ORIGEM_DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.ORIGEM_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.ORIGEM_DEPLOY_KNOWN_HOSTS }}
+          GHCR_USERNAME: ${{ secrets.GHCR_READ_USERNAME }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+        run: |
+          if [[ -z "$DEPLOY_HOST" || -z "$DEPLOY_USER" || -z "$DEPLOY_KEY" ||
+            -z "$DEPLOY_KNOWN_HOSTS" || -z "$GHCR_USERNAME" || -z "$GHCR_READ_TOKEN" ]]; then
+            echo "Configure os segredos de host, SSH e leitura do GHCR."
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_HOST" =~ ^[A-Za-z0-9.-]+$ || ! "$DEPLOY_USER" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Host ou usuário de deploy contém caracteres não permitidos."
+            exit 1
+          fi
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/origem_deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/origem_known_hosts"
+          chmod 600 "$RUNNER_TEMP/origem_deploy_key" "$RUNNER_TEMP/origem_known_hosts"
+
+      - name: Enviar compose e executar deploy com rollback
+        env:
+          DEPLOY_HOST: ${{ secrets.ORIGEM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.ORIGEM_DEPLOY_USER }}
+          GHCR_USERNAME: ${{ secrets.GHCR_READ_USERNAME }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          IMAGE_TAG: ${{ needs.publicar.outputs.image_tag }}
+          IMAGE_PREFIX: ${{ needs.publicar.outputs.image_prefix }}
+        run: |
+          ssh_opts=(-i "$RUNNER_TEMP/origem_deploy_key" -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$RUNNER_TEMP/origem_known_hosts")
+          ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p /srv/origem'
+          scp "${ssh_opts[@]}" compose.deploy.yaml "$DEPLOY_USER@$DEPLOY_HOST:/srv/origem/compose.deploy.yaml"
+          {
+            printf 'export IMAGE_TAG=%q\n' "$IMAGE_TAG"
+            printf 'export IMAGE_PREFIX=%q\n' "$IMAGE_PREFIX"
+            printf 'export GHCR_USERNAME=%q\n' "$GHCR_USERNAME"
+            printf 'export GHCR_READ_TOKEN=%q\n' "$GHCR_READ_TOKEN"
+            cat .github/scripts/deploy-compose.sh
+          } | ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s -- /srv/origem'

@@ -6,9 +6,11 @@ export interface ClienteSql {
 }
 
 let tabelasInicializadas = false;
+let inicializacaoTabelas: Promise<void> | null = null;
 
 export function resetarCacheTabelasRevogacao(): void {
   tabelasInicializadas = false;
+  inicializacaoTabelas = null;
 }
 
 function hashToken(token: string): string {
@@ -17,7 +19,15 @@ function hashToken(token: string): string {
 
 async function garantirTabelas(): Promise<void> {
   if (tabelasInicializadas) return;
+  if (!inicializacaoTabelas) {
+    inicializacaoTabelas = inicializarTabelas().finally(() => {
+      inicializacaoTabelas = null;
+    });
+  }
+  await inicializacaoTabelas;
+}
 
+async function inicializarTabelas(): Promise<void> {
   // Verifica primeiro no catálogo de leitura para evitar DDL em runtime quando
   // as tabelas já foram criadas por migração (ex.: papel sem CREATE no schema public).
   const estado = await prisma.$queryRawUnsafe<

@@ -47,6 +47,20 @@ router.get(
 );
 
 router.get(
+  "/admin/monitoramento/rede",
+  autenticar,
+  adminApenas,
+  (req, res, next) => admin.monitoramentoRede(req, res).catch(next)
+);
+
+router.post(
+  "/admin/monitoramento/rede/benchmarks",
+  autenticar,
+  adminApenas,
+  (req, res, next) => admin.registrarBenchmarkRede(req, res).catch(next)
+);
+
+router.get(
   "/admin/perfil",
   autenticar,
   adminApenas,

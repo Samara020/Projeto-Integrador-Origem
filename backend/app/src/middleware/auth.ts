@@ -24,20 +24,36 @@ export const autenticar = async (req: Request, res: Response, next: NextFunction
 
   const token = cabecalho.slice(7);
 
+  let revogado: boolean;
   try {
-    if (await tokenFoiRevogado(token)) {
-      return res.status(401).json({ mensagem: "Sessão encerrada. Faça login novamente." });
-    }
-    const dados = verificarToken(token);
-    if (await sessaoUsuarioInvalidada(dados.id, dados.iat, dados.sv)) {
-      return res.status(401).json({ mensagem: "Sessão encerrada após alteração de senha. Faça login novamente." });
-    }
-    req.usuario = dados;
-    req.tokenBruto = token;
-    next();
+    revogado = await tokenFoiRevogado(token);
+  } catch (erro) {
+    return next(erro);
+  }
+  if (revogado) {
+    return res.status(401).json({ mensagem: "Sessão encerrada. Faça login novamente." });
+  }
+
+  let dados: ReturnType<typeof verificarToken>;
+  try {
+    dados = verificarToken(token);
   } catch {
     return res.status(401).json({ mensagem: "Token de autenticação inválido." });
   }
+
+  let sessaoInvalidada: boolean;
+  try {
+    sessaoInvalidada = await sessaoUsuarioInvalidada(dados.id, dados.iat, dados.sv);
+  } catch (erro) {
+    return next(erro);
+  }
+  if (sessaoInvalidada) {
+    return res.status(401).json({ mensagem: "Sessão encerrada após alteração de senha. Faça login novamente." });
+  }
+
+  req.usuario = dados;
+  req.tokenBruto = token;
+  next();
 };
 
 export const exigirPapel = (...papeis: string[]) => {

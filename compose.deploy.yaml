@@ -1,0 +1,74 @@
+name: origem
+
+services:
+  backend:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX ausente}/backend:${IMAGE_TAG:?IMAGE_TAG ausente}
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Configure DATABASE_URL no .env do host}
+      JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET no .env do host}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      PORT: "4000"
+      CORS_ORIGIN: ${ORIGEM_CORS_ORIGIN:?Configure ORIGEM_CORS_ORIGIN no .env do host}
+      AUTO_SETUP_DB: "false"
+      RECOMENDACAO_API_URL: http://modulo-ia:3001
+      RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:?Configure RECOMENDACAO_API_KEY no .env do host}
+      RECOMENDACAO_TIMEOUT_MS: "2000"
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - require('http').get('http://127.0.0.1:4000/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    depends_on:
+      modulo-ia:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker-pedidos:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX ausente}/backend:${IMAGE_TAG:?IMAGE_TAG ausente}
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?Configure DATABASE_URL no .env do host}
+      AUTO_SETUP_DB: "false"
+      FILA_PEDIDOS_INTERVALO_MS: ${FILA_PEDIDOS_INTERVALO_MS:-2000}
+      FILA_PEDIDOS_LOTE: ${FILA_PEDIDOS_LOTE:-5}
+      FILA_PEDIDOS_LEASE_MS: ${FILA_PEDIDOS_LEASE_MS:-30000}
+      FILA_PEDIDOS_MAX_TENTATIVAS: ${FILA_PEDIDOS_MAX_TENTATIVAS:-3}
+      FILA_PEDIDOS_BACKOFF_BASE_MS: ${FILA_PEDIDOS_BACKOFF_BASE_MS:-2000}
+      FILA_PEDIDOS_BACKOFF_TETO_MS: ${FILA_PEDIDOS_BACKOFF_TETO_MS:-60000}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  modulo-ia:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX ausente}/modulo-ia:${IMAGE_TAG:?IMAGE_TAG ausente}
+    environment:
+      RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:?Configure RECOMENDACAO_API_KEY no .env do host}
+    expose:
+      - "3001"
+    restart: unless-stopped
+
+  frontend:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX ausente}/frontend:${IMAGE_TAG:?IMAGE_TAG ausente}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      API_BASE_URL: http://backend:4000
+      BACKEND_URL: http://backend:4000
+      RECOMENDACAO_API_URL: http://modulo-ia:3001
+      RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:?Configure RECOMENDACAO_API_KEY no .env do host}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

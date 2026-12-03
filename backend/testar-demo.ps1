@@ -1,5 +1,7 @@
 param(
-    [string]$BaseUrl = 'http://localhost:5000'
+    [string]$BaseUrl = 'http://localhost:5000',
+    [ValidateRange(2, 128)]
+    [int]$RequisicoesConcorrentes = 32
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,46 +16,42 @@ try {
         throw "Reinicie a API antes do teste. Estoque encontrado: $($estoqueInicial.estoque)."
     }
 
-    $tentativa1 = [guid]::NewGuid().ToString()
-    $tentativa2 = [guid]::NewGuid().ToString()
-    $compra1 = @{ tentativaId = $tentativa1; usuario = 'comprador-1'; produtoId = $produtoId; quantidade = 1 }
-    $compra2 = @{ tentativaId = $tentativa2; usuario = 'comprador-2'; produtoId = $produtoId; quantidade = 1 }
-    $conteudo1 = [System.Net.Http.StringContent]::new(
-        ($compra1 | ConvertTo-Json -Compress),
-        [System.Text.Encoding]::UTF8,
-        'application/json'
-    )
-    $conteudo2 = [System.Net.Http.StringContent]::new(
-        ($compra2 | ConvertTo-Json -Compress),
-        [System.Text.Encoding]::UTF8,
-        'application/json'
-    )
-
-    $tarefa1 = $cliente.PostAsync("$base/demo/compras", $conteudo1)
-    $tarefa2 = $cliente.PostAsync("$base/demo/compras", $conteudo2)
-    [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]@($tarefa1, $tarefa2))
-
-    $respostas = @(
-        [pscustomobject]@{
-            Tentativa = $tentativa1
-            Status = [int]$tarefa1.Result.StatusCode
-            Corpo = ($tarefa1.Result.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json)
-            Compra = $compra1
-        },
-        [pscustomobject]@{
-            Tentativa = $tentativa2
-            Status = [int]$tarefa2.Result.StatusCode
-            Corpo = ($tarefa2.Result.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json)
-            Compra = $compra2
+    $compras = [System.Collections.Generic.List[object]]::new()
+    $tarefas = [System.Collections.Generic.List[object]]::new()
+    for ($indice = 0; $indice -lt $RequisicoesConcorrentes; $indice++) {
+        $compra = @{
+            tentativaId = [guid]::NewGuid().ToString()
+            usuario = "comprador-$indice"
+            produtoId = $produtoId
+            quantidade = 1
         }
-    )
-
-    if (@($respostas | Where-Object Status -eq 200).Count -ne 1 -or
-        @($respostas | Where-Object Status -eq 409).Count -ne 1) {
-        throw "Esperado um HTTP 200 e um HTTP 409. Recebido: $($respostas.Status -join ', ')."
+        $compras.Add($compra)
+        $conteudo = [System.Net.Http.StringContent]::new(
+            ($compra | ConvertTo-Json -Compress),
+            [System.Text.Encoding]::UTF8,
+            'application/json'
+        )
+        $tarefas.Add($cliente.PostAsync("$base/demo/compras", $conteudo))
     }
 
-    $vencedora = $respostas | Where-Object Status -eq 200 | Select-Object -First 1
+    [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]$tarefas.ToArray())
+    $respostas = for ($indice = 0; $indice -lt $tarefas.Count; $indice++) {
+        $resposta = $tarefas[$indice].GetAwaiter().GetResult()
+        [pscustomobject]@{
+            Tentativa = $compras[$indice].tentativaId
+            Status = [int]$resposta.StatusCode
+            Corpo = ($resposta.Content.ReadAsStringAsync().GetAwaiter().GetResult() | ConvertFrom-Json)
+            Compra = $compras[$indice]
+        }
+    }
+
+    $aprovadas = @($respostas | Where-Object Status -eq 200)
+    $recusadas = @($respostas | Where-Object Status -eq 409)
+    if ($aprovadas.Count -ne 1 -or $recusadas.Count -ne ($RequisicoesConcorrentes - 1)) {
+        throw "Esperada uma aprovação e $($RequisicoesConcorrentes - 1) recusas. Recebido: $($respostas.Status -join ', ')."
+    }
+
+    $vencedora = $aprovadas[0]
     $pedidoId = $vencedora.Corpo.pedidoId
     if (-not $pedidoId) {
         throw 'A compra aprovada não retornou pedidoId.'
@@ -105,7 +103,7 @@ try {
         throw "Estoque final esperado: 0. Recebido: $($estoqueFinal.estoque)."
     }
 
-    Write-Output 'PASSOU: uma compra aprovada (200) e uma recusada (409).'
+    Write-Output "PASSOU: $RequisicoesConcorrentes requisições simultâneas produziram uma compra aprovada (200) e $($RequisicoesConcorrentes - 1) recusas (409)."
     Write-Output "PASSOU: repetir $pedidoId devolveu o mesmo pedido sem novo desconto."
     Write-Output 'PASSOU: reutilizar o identificador com outros dados foi recusado (409).'
     Write-Output "PASSOU: mensagem $pedidoId processada; estoque final 0."

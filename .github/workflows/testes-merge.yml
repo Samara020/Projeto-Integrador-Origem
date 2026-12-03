@@ -5,8 +5,9 @@ name: Testes no merge na main
 #                 No PR o E2E roda só os casos @smoke; no push da main, todos.
 #   2. imagens:   build das imagens Docker multi-stage. O estágio "test" do módulo de IA
 #                 roda o pytest dentro da imagem.
-# O deploy do frontend é feito pela integração Git da Vercel (ligada ao repositório).
-# Este workflow só roda os testes e o build das imagens.
+# A publicação e o deploy após sucesso na main são feitos por deploy.yml, quando
+# ORIGEM_DEPLOY_ENABLED=true e os segredos/variáveis do destino estão configurados.
+# Este workflow mantém os testes e o build das imagens como quality gate.
 on:
   push:
     branches:

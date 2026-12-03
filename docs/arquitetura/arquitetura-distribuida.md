@@ -13,6 +13,7 @@ O **Origem** é organizado em **4 serviços principais orquestrados via Docker C
 |---|---|---|---|---|
 | **Frontend Web** | `frontend/` | Next.js 16 + React 19 + TypeScript | `3000` / `3000` | Interface de vitrine, catálogo, carrinho, checkout, conta do comprador, painel do artesão e painel administrativo; consumo HTTP centralizado em `src/lib/http.ts`. |
 | **Backend Principal (API REST)** | `backend/app/` | Node.js 24 + Express + TypeScript + Prisma ORM | `4000` / `4000` | Regras de negócio, autenticação JWT + revogação persistente, controle de acesso por papel (RBAC), transações atômicas de pedido/estoque/pagamento, orquestração das recomendações e persistência. |
+| **Motor AED oficial** | `aed/` | C++17, executado pelo adaptador do backend | IPC local (sem porta) | Estruturas de estoque e catálogo; processo persistente acessado internamente pelo backend através de JSON Lines em `stdin`/`stdout`. |
 | **Módulo de IA (Recomendações)** | `modulo-ia/` | Python 3.13 + BentoML + Pydantic | `3001` / `3001` | Serviço especialista de cálculo de afinidade e ranqueamento de recomendações (unitário e pré-cálculo em lote paralelo com `ProcessPoolExecutor`). |
 | **Banco de Dados Relacional** | `database/sql/` | PostgreSQL 17 | `5432` / `5433` | Persistência durável, integridade referencial, gatilhos/regras SQL (`01`–`08`), travas de linha (`FOR UPDATE`) e idempotência transacional. |
 | **Módulo de Concorrência *(demonstrativo)*** | `backend/backend/Origem.Concorrencia/` | .NET 10 / ASP.NET Core | `5000` *(fora do `compose.yaml`)* | Serviço independente da Parte 1 demonstrando controle de concorrência em memória (`lock`), idempotência por `tentativaId` e fila assíncrona (`Channel` + `BackgroundService`). |
@@ -32,6 +33,7 @@ flowchart LR
 
         subgraph BACKEND_BOX["Backend Principal — Node.js / Express (:4000)"]
             API["API REST\nroutes -> controllers -> services -> repositories"]
+            AED["Adaptador + motor AED\nC++17 / processo filho\nJSON Lines"]
         end
 
         IA["Módulo de IA\nPython / BentoML\nProcessPoolExecutor\n:3001"]
@@ -45,6 +47,7 @@ flowchart LR
     USER -->|"HTTPS / HTTP\nPáginas SSR + SPA"| FRONT
     FRONT -->|"HTTP/REST (Axios)\nJSON + Authorization: Bearer JWT"| API
     API -->|"TCP / SQL (Prisma Client)\nTransações + FOR UPDATE"| DB
+    API -->|"IPC local / stdin e stdout\nJSON Lines serializados"| AED
     API -->|"HTTP/REST POST /recommendations\nPOST /recommendations/batch\nX-API-Key + timeout 2s"| IA
     IA -.->|"JSON ranqueado (X-Recomendacao-Fonte: ia)\nEm falha/timeout: fallback baseline no Postgres"| API
     API -.->|"SMTP (timeout 10s)\nRecuperação de senha"| SMTP
@@ -72,6 +75,8 @@ flowchart LR
 | **Frontend → Backend** | HTTP/REST (`JSON`) via Axios | `Authorization: Bearer <JWT>` (sessão com versão monotônica `sv` e revogação persistida); CORS restrito a `CORS_ORIGIN`; Helmet | Erros padronizados `{ mensagem }`; sessão expirada redireciona para `/entrar`; `Idempotency-Key` em pagamentos (`RN38`); `429 + Retry-After` no login (`TC11`) | `frontend/src/lib/http.ts`, `backend/app/src/index.ts`, `docs/ContratoDeAPI.md` |
 | **Backend → Módulo de IA** | HTTP/REST (`JSON`): `POST /recommendations` e `POST /recommendations/batch` | Cabeçalho `X-API-Key` (`RECOMENDACAO_API_KEY`) | Timeout estrito de `2.000 ms` (`RECOMENDACAO_TIMEOUT_MS`); se o `modulo-ia` ficar indisponível ou expirar, o backend aciona automaticamente o algoritmo *baseline* sobre o PostgreSQL (`X-Recomendacao-Fonte: baseline`) sem indisponibilizar a vitrine | `backend/app/src/lib/modulo-ia.ts`, `backend/app/src/services/recomendacao.service.ts`, `modulo-ia/app/service.py` |
 | **Backend → PostgreSQL** | TCP / protocolo PostgreSQL via Prisma ORM | Credenciais via `DATABASE_URL` (`.env`) | Transações ACID com `SELECT ... FOR UPDATE` em carrinho e pedidos; decremento condicional de estoque; índice único em `chave_idempotencia`; healthcheck `/health` (`SELECT 1` → `503` se indisponível) | `backend/app/src/lib/prisma.ts`, `backend/app/src/repositories/`, `database/sql/` |
+| **Backend → motor AED C++** | IPC local por `stdin`/`stdout`, JSON Lines; um processo persistente por instância do adaptador | Não exposto na rede; caminho configurável por `AED_CLI_PATH` | O adaptador serializa comandos para preservar a ordem e associar cada linha de resposta; erros de inicialização, saída e JSON inválido são propagados. A imagem Docker compila e inclui o executável. O estado do processo é volátil: não é fonte de verdade de checkout nem substitui PostgreSQL. | `backend/app/src/services/aed-cli.service.ts`, `aed/src/cli.cpp`, `backend/app/Dockerfile` |
+| **Produtor → consumidor .NET** *(demonstrativo)* | `Channel<MensagemPedido>` limitado em memória + `BackgroundService` | Interno ao processo .NET; sem porta ou broker externo | `lock` protege estoque/idempotência e a fila rejeita temporariamente quando cheia (`503`); sem persistência após reinício, portanto não usado pelo checkout real | `backend/backend/Origem.Concorrencia/FilaPedidos.cs`, `backend/backend/Origem.Concorrencia/ProcessadorPedidos.cs` |
 | **Backend → SMTP** | SMTP (`nodemailer`) | Variáveis `SMTP_*` opcionais | Timeout de `10 s`; quando `SMTP_HOST` não está configurado em desenvolvimento, faz fallback seguro para log sem expor token na resposta HTTP | `backend/app/src/lib/email.ts`, `backend/app/src/services/auth.service.ts` |
 | **Frontend → `Origem.Concorrencia`** *(demonstrativo)* | HTTP/REST (`JSON`): `POST /demo/compras`, `GET /demo/mensagens/:id` | Isolado para o produto demonstrativo `prd_201` | Fila assíncrona em memória (`Channel<MensagemPedido>`, capacidade 100) consumida por `BackgroundService`; retorna `503` em fila cheia e `409` em estoque esgotado ou `tentativaId` conflitante | `backend/backend/Origem.Concorrencia/Program.cs`, `docs/arquitetura/adr/ADR-003-modulo-concorrencia.md` |
 
@@ -98,6 +103,10 @@ flowchart LR
 
 ### 4.5. Por que o **`Origem.Concorrencia` (.NET 10)** existe separado do Backend principal?
 - **Isolamento de experimento didático (`ADR-003`):** foi construído na Parte 1 para demonstrar em memória o uso de exclusão mútua (`lock`), idempotência por `tentativaId` e fila assíncrona produtor/consumidor (`Channel` + `BackgroundService`) sem contaminar nem colocar em risco o banco transacional PostgreSQL do marketplace em produção.
+
+### 4.6. Por que o motor AED C++ se integra por IPC local?
+- **Reuso da implementação oficial sem abrir uma nova porta de rede:** o backend inicia `aed_cli` como processo filho e troca uma linha JSON por comando/resposta. O adaptador mantém o processo aberto para preservar o estado entre comandos e serializa o acesso ao pipe.
+- **Limite explícito de consistência:** o estado C++ é volátil e pertence ao processo local. Checkout, estoque persistente e coordenação entre réplicas continuam no PostgreSQL; o motor AED não assume autoridade sobre transações de produção.
 
 ---
 

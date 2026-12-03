@@ -2,6 +2,8 @@
 
 Este documento descreve a modelagem e implementação completa das estruturas de dados e algoritmos de busca desenvolvidos em **C++ moderno (C++17)** para a gestão de estoque, pedidos e catálogo do marketplace **Origem**, atendendo integralmente aos requisitos de **Algoritmos e Estruturas de Dados (AED — Unidade 2)**.
 
+> **Implementação oficial da disciplina:** `aed/` em C++17 é a fonte de verdade de AED. O código paralelo em `backend/app/src/aed/` é um espelho para estudo, não deve ser tratado como implementação avaliada da disciplina. O backend pode consumir o executável C++ por um processo persistente JSON Lines, mas o estado do motor é volátil e não substitui o PostgreSQL no checkout real.
+
 ---
 
 ## 1. Visão Geral da Solução Comercial em C++
@@ -10,10 +12,29 @@ No ecossistema do marketplace Origem, o artesanato e os produtos regionais exige
 
 1. **Estoque de Produtos em Lista Encadeada:** Os lotes de peças e produtos disponíveis são armazenados em uma **Lista Duplamente Encadeada** (`aed::ListaEncadeada<T>`).
 2. **Priorização da Saída de Estoque por Inserção Ordenada:** Produtos perecíveis ou com data de validade (ex.: doces e queijos artesanais) e peças com maior urgência de despacho são inseridos de forma **ordenada** com base na data de vencimento (FIFO por validade) ou nível de prioridade comercial via `inserirOrdenado(dado, comparador)`.
-3. **Pedidos/Requisições em Fila:** Os pedidos de compra chegam concorrentemente e são organizados em uma **Fila FIFO** (`aed::Fila<T>`), garantindo atendimento sequencial e justo ("primeiro que chega é o primeiro atendido") com complexidade estrita $O(1)$.
-4. **Histórico de Operações e Desfazer em Pilha:** Toda alteração de estoque (baixa de venda ou reposição) gera um evento registrado em uma **Pilha LIFO** (`aed::Pilha<T>`). Em caso de desistência de compra, cancelamento ou erro de digitação, o comando de **Desfazer (*Undo*)** reverte a última operação no topo da pilha, restaurando com exatidão o saldo anterior.
+3. **Pedidos/Requisições em Fila:** Os pedidos são organizados em uma **Fila FIFO** (`aed::Fila<T>`), garantindo atendimento na ordem de chegada com complexidade $O(1)$ por enfileiramento e desenfileiramento. A estrutura AED, isoladamente, não é thread-safe; a sincronização entre produtores concorrentes pertence à etapa de SO.
+4. **Histórico de Operações e Desfazer em Pilha:** Baixas, reposições e remoções registram operações em uma **Pilha LIFO** (`aed::Pilha<T>`). O comando de **Desfazer (*Undo*)** restaura o saldo ou o produto removido e atualiza os índices associados.
 5. **Índice de Estoque por Tabela Hash:** Para consultas ultrarrápidas $O(1)$ por código de produto (ex.: `PRD-000201`), o estoque possui um índice baseado em **Tabela Hash** (`TabelaHash<K, V>`) com encadeamento separado (*separate chaining*) para tratamento de colisões e redimensionamento automático (*rehash*) quando o fator de carga ultrapassa $0.75$.
-6. **Busca no Catálogo com Árvore Binária de Busca (BST) e Busca Binária:** O catálogo permite busca hierárquica ordenada por identificador/preço via **Árvore Binária de Busca** (`ArvoreBinariaBusca<T>`) e consultas rápidas $O(\log n)$ via algoritmo de **Busca Binária** (`buscaBinaria`).
+6. **Busca no Catálogo com Árvore Binária de Busca (ABB) e Busca Binária:** O gerenciador oferece busca exata por nome pela ABB e por busca binária em um vetor mantido ordenado por nome.
+
+### Diagrama do módulo AED
+
+```mermaid
+flowchart LR
+    P["Produto / ItemEstoque"] --> L["Lista de estoque\nprioridade e validade"]
+    P --> H["Tabela Hash\nprodutoId -> ItemEstoque"]
+    P --> A["ABB\nnome + produtoId"]
+    P --> V["Catálogo ordenado por nome\nBusca Binária"]
+    R["PedidoRequisicao"] --> F["Fila FIFO"]
+    F -->|"baixa validada antes de remover da fila"| H
+    H -->|"baixa / reposição / remoção"| S["Pilha de OperacaoHistorico"]
+    S -->|"undo"| H
+    S -->|"restaura remoção"| L
+    S -->|"atualiza"| A
+    S -->|"atualiza"| V
+```
+
+O acesso por código de produto é feito pela Hash (O(1) médio). A ABB e o vetor ordenado por nome são índices de consulta integrados ao gerenciador e mantidos junto com a lista e a Hash nas operações suportadas.
 
 ---
 
@@ -47,14 +68,17 @@ Abaixo está o comparativo teórico de complexidade de tempo e espaço de cada e
 
 ### 3.3. Pilha LIFO de Desfazer (`aed/include/Pilha.hpp`)
 - Implementada com nós encadeados e ponteiro de `topo_` garantindo $O(1)$ estrito em `empilhar` e `desempilhar`.
-- Serve como base para o padrão *Command / Undo*: cada alteração no estoque empilha o estado anterior para possibilitar reversão imediata.
+- Serve como base para o padrão *Command / Undo*: baixas/reposições guardam o saldo anterior e remoções guardam o produto completo para restauração.
 
 ### 3.4. Gerenciador Comercial de Estoque (`aed/include/GerenciadorEstoque.hpp` e `aed/src/GerenciadorEstoque.cpp`)
-- Unifica `ListaEncadeada` (estoque ordenado por prioridade/validade), `Fila` (pedidos pendentes) e `Pilha` (histórico de operações).
-- `cadastrarProduto(item)`: insere no estoque mantendo a ordenação.
+- Unifica `ListaEncadeada` (estoque ordenado por prioridade/validade), `Fila` (pedidos pendentes), `Pilha` (histórico de operações), `TabelaHash` (índice por código), ABB e catálogo ordenado por nome.
+- `cadastrarProduto(item)`: insere ou atualiza o estoque, reposicionando itens alterados e sincronizando todos os índices.
+- `consultarPorCodigo(produtoId)`: consulta o índice Hash sem percorrer a lista.
+- `buscarPorNomeABB(nome)` e `buscarPorNomeBinaria(nome)`: consultam o mesmo catálogo por dois algoritmos, com nomes exatos.
+- `removerProduto(produtoId)`: remove o produto dos índices e da lista e registra o snapshot para permitir desfazer.
 - `solicitarPedido(pedido)`: enfileira a requisição na Fila FIFO.
-- `processarProximoPedido()`: atende o pedido no início da fila, dá baixa no estoque e registra na pilha.
-- `desfazerUltimaOperacao()`: desempilha a última operação e restaura a quantidade anterior no estoque.
+- `processarProximoPedidoComStatus()`: só desenfileira depois de uma baixa bem-sucedida; informa fila vazia, produto inexistente ou estoque insuficiente sem perder o pedido.
+- `desfazerUltimaOperacao()`: restaura saldo ou produto removido e sincroniza a lista e os índices.
 
 ### 3.5. Tabela Hash com Encadeamento (`aed/include/TabelaHash.hpp`)
 - Índice direto por código do produto (`PRD-XXXXXX`).
@@ -64,6 +88,7 @@ Abaixo está o comparativo teórico de complexidade de tempo e espaço de cada e
 
 ### 3.6. Árvore Binária de Busca (`aed/include/ArvoreBinariaBusca.hpp`)
 - BST genérica com suporte a comparadores customizados.
+- Integrada ao catálogo do gerenciador e ordenada por nome e código do produto; permite busca exata por nome.
 - Remoção completa cobrindo os 3 casos:
   1. Nó folha (sem filhos);
   2. Nó com 1 filho;
@@ -73,6 +98,7 @@ Abaixo está o comparativo teórico de complexidade de tempo e espaço de cada e
 ### 3.7. Algoritmos de Busca Binária (`aed/include/BuscaBinaria.hpp`)
 - Implementações iterativa (`buscaBinaria`) e recursiva (`buscaBinariaRecursiva`).
 - Estrutura `ResultadoBusca` registrando índice, flag de sucesso e número exato de comparações efetuadas para comprovação empírica de $\le \log_2(n) + 1$.
+- O gerenciador mantém também um vetor do catálogo ordenado por nome, atualizado nas mutações, e oferece busca binária por nome.
 
 ---
 
@@ -80,20 +106,11 @@ Abaixo está o comparativo teórico de complexidade de tempo e espaço de cada e
 
 O programa de benchmark em `aed/src/benchmark.cpp` gera volumes sintéticos de produtos em 5 escalas: $N = 100, 1.000, 10.000, 50.000$ e $100.000$ itens.
 
-### Resultados Empíricos Obtidos no Benchmark (C++17, gcc -O2)
+### Metodologia de coleta
 
-| Volume ($N$) | Hash Ins (ms) | Hash Busca (ms) | BST Ins (ms) | BST Busca (ms) | Busca Binária (ms) | Média Comparações Binária | Busca Linear Lista (ms) | Fila $O(1)$ (ms) | Pilha $O(1)$ (ms) |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **100** | 0.0615 | **0.0080** | 0.0176 | 0.0069 | 0.0044 | **5.8** | 0.0132 | 0.0153 | 0.0147 |
-| **1.000** | 0.4319 | **0.0068** | 0.2209 | 0.0124 | 0.0087 | **9.0** | 0.1184 | 0.1429 | 0.1388 |
-| **10.000** | 4.3707 | **0.0078** | 2.2471 | 0.0171 | 0.0138 | **12.1** | 0.6915 | 0.7417 | 0.7649 |
-| **50.000** | 12.8459 | **0.0129** | 14.7429 | 0.0280 | 0.0325 | **14.1** | *Inviável $O(N)$* | 6.3945 | 3.7429 |
-| **100.000** | 24.1520 | **0.0176** | 49.7257 | **0.0528** | **0.0287** | **15.0** | *Inviável $O(N)$* | 12.4710 | 8.1398 |
+O benchmark atual executa **3 aquecimentos descartados e 10 repetições medidas** em cada volume ($N = 100$, $1.000$, $10.000$, $50.000$ e $100.000$). Para tempos, apresenta média e desvio padrão; para busca binária, também apresenta a média de comparações. Os valores variam com o compilador, a máquina e a carga do ambiente, então devem ser coletados na execução reproduzível em vez de tratados como resultados universais.
 
-### Conclusões da Análise
-1. **Confirmação Logarítmica:** Na Busca Binária, a média de comparações com 100.000 itens foi de apenas **15.0 comparações** ($\log_2 100.000 \approx 16.6$), confirmando a eficiência assintótica $O(\log n)$.
-2. **Tempo Constante no Hash:** Mesmo para 100.000 registros, a busca na **Tabela Hash** levou apenas **0.0176 milissegundos** devido à dispersão polinomial eficiente e encadeamento separado.
-3. **Escala de Fila e Pilha:** As operações de enfileiramento e empilhamento executam em tempo constante $O(1)$ por item, totalizando poucos milissegundos para 100.000 movimentações completas.
+Na ABB, cada repetição embaralha a mesma massa sintética com uma semente determinística. A preparação da lista usada para a comparação linear fica fora do intervalo cronometrado da busca.
 
 ---
 
@@ -106,6 +123,10 @@ cd aed
 
 # Compilar e rodar toda a suíte de testes unitários em C++
 make test
+
+# Compilar a CLI JSON Lines para integração local
+make aed_cli
+./bin/aed_cli
 
 # Compilar e rodar o benchmark de complexidade com dados sintéticos
 make benchmark

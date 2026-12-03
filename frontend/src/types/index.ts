@@ -456,6 +456,62 @@ export type MetricasAdmin = {
   atividadesRecentes: string[];
 };
 
+export type ResultadoBenchmarkRede = {
+  medidoEm: string;
+  cenario: string;
+  destino: string;
+  totalRequisicoes: number;
+  requisicoesBemSucedidas: number;
+  requisicoesFalhas: number;
+  timeouts: number;
+  latenciaMs: {
+    media: number;
+    minimo: number;
+    maximo: number;
+    p95: number;
+    p99: number;
+  };
+  desvioPadraoMs: number;
+  jitterMs: number;
+  vazao: {
+    requisicoesPorSegundo: number;
+    kilobytesPorSegundo: number;
+    bytesTransferidos: number;
+  };
+  perdaPercentual: number;
+};
+
+export type TelemetriaRede = {
+  coletadoEm: string;
+  servicos: {
+    api: { status: "operacional" };
+    postgres: { status: "operacional"; erro: null } | { status: "indisponivel"; erro: string };
+    moduloIa: {
+      status: "operacional" | "indisponivel" | "nao_configurado";
+      latenciaMs: number | null;
+      httpStatus: number | null;
+    };
+  };
+  sistema: {
+    cpuSistemaPercentual: number | null;
+    intervaloCpuMs: number;
+    memoria: {
+      rssBytes: number;
+      heapUsadoBytes: number;
+      heapTotalBytes: number;
+      memoriaSistemaTotalBytes: number;
+      memoriaSistemaLivreBytes: number;
+      uptimeSegundos: number;
+    };
+  };
+  filas: {
+    eventosPedidoPendentes: number;
+    eventosPedidoProcessando: number;
+    eventosPedidoFalhos: number;
+  } | null;
+  historico: ResultadoBenchmarkRede[];
+};
+
 // Administração: validação de origem (HU-03), moderação (HU-21) e perfil (lacunas marcadas)
 
 export type StatusValidacao = "PENDENTE" | "APROVADA" | "REPROVADA";

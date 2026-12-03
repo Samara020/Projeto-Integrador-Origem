@@ -43,6 +43,24 @@ Erros de aplicação usam `{ "mensagem": "..." }`; erros de validação podem
 incluir `erros` com detalhes por campo. Não exponha tokens ou dados pessoais
 em exemplos e registros de evidência.
 
+### Protocolos entre componentes
+
+| Origem → destino | Protocolo e formato | Uso e justificativa |
+|---|---|---|
+| Navegador/frontend → API Node | HTTP/REST, JSON e HTTPS fora do ambiente local | Compatibilidade ampla com clientes web; respostas stateless, autenticação Bearer e erros HTTP padronizados. |
+| Backend → módulo de IA | HTTP/REST, JSON | Isola o serviço Python e seu processamento paralelo; timeout e fallback preservam a disponibilidade do fluxo transacional. |
+| Backend → motor AED C++ | IPC local por `stdin`/`stdout`, JSON Lines (uma requisição e uma resposta JSON por linha) | Evita uma segunda API de rede e permite reutilizar o módulo C++ oficial. Um processo persistente mantém o estado em memória; o adaptador serializa comandos para correlacionar respostas. Configure `AED_CLI_PATH` para substituir `aed/bin/aed_cli`. |
+| Backend → PostgreSQL | TCP, protocolo PostgreSQL por Prisma | Transações ACID, bloqueios e restrições do banco protegem estoque, pedidos e outbox entre processos. |
+| Worker → fila de eventos PostgreSQL | TCP, protocolo PostgreSQL | A outbox durável e leases/fencing permitem recuperação e coordenação de múltiplas instâncias sem depender de uma fila volátil. |
+| API demonstrativa .NET → consumidor | `Channel<MensagemPedido>` limitado em memória, com `BackgroundService` | Desacopla produtor e consumidor para demonstrar concorrência e contrapressão; não oferece durabilidade e não substitui a fila PostgreSQL do backend real. |
+| Backend → servidor de e-mail | SMTP | Protocolo interoperável de entrega; timeout evita bloquear indefinidamente operações de autenticação. |
+
+O adaptador do AED é um serviço interno do backend, não um endpoint público.
+Ele deve ser usado para operações locais de catálogo/estoque compatíveis com o
+escopo do módulo; checkout e estoque transacional da aplicação permanecem sob
+a autoridade do PostgreSQL. O processo C++ mantém estado somente durante sua
+execução e não substitui a persistência do marketplace.
+
 ---
 
 ## 2. Endpoints por Módulo / Histórias de Usuário
@@ -1076,6 +1094,81 @@ Retorna métricas globais e indicadores administrativos da plataforma.
 de papel `ARTESAO`, ambos com `id`, `nome` e `papel`. As listas não incluem senha,
 hash nem token e existem para consulta no painel; edição e remoção de contas não
 fazem parte deste endpoint.
+
+#### GET /admin/monitoramento/rede
+Retorna uma leitura atual dos serviços, recursos do host/processo, filas de pedidos e
+os até 30 resultados mais recentes de benchmark disponíveis nesta instância do backend.
+Restrito ao papel `ADMINISTRADOR`; o prefixo `/api` também é aceito.
+
+*Response (200 OK):*
+```json
+{
+  "coletadoEm": "2026-12-03T16:00:00.000Z",
+  "servicos": {
+    "api": { "status": "operacional" },
+    "postgres": { "status": "operacional", "erro": null },
+    "moduloIa": {
+      "status": "operacional",
+      "latenciaMs": 12.4,
+      "httpStatus": 200
+    }
+  },
+  "sistema": {
+    "cpuSistemaPercentual": 18.5,
+    "intervaloCpuMs": 15000,
+    "memoria": {
+      "rssBytes": 134217728,
+      "heapUsadoBytes": 33554432,
+      "heapTotalBytes": 67108864,
+      "memoriaSistemaTotalBytes": 8589934592,
+      "memoriaSistemaLivreBytes": 4294967296,
+      "uptimeSegundos": 7200
+    }
+  },
+  "filas": {
+    "eventosPedidoPendentes": 2,
+    "eventosPedidoProcessando": 1,
+    "eventosPedidoFalhos": 0
+  },
+  "historico": []
+}
+```
+
+`cpuSistemaPercentual` é calculado a partir da diferença entre duas leituras do SO;
+RSS e heap são do processo Node. Se PostgreSQL/fila não puder ser consultado,
+`filas` será `null` e o serviço indicará indisponibilidade. A sonda da IA usa
+`GET /readyz` e timeout de 1,5 s; sem `RECOMENDACAO_API_URL`, o estado será
+`nao_configurado`. O histórico é em memória, limitado a 30 itens por processo, não
+persistido e não compartilhado entre réplicas.
+
+#### POST /admin/monitoramento/rede/benchmarks
+Publica no histórico local um resumo de benchmark HTTP. Restrito ao papel
+`ADMINISTRADOR`; valida `NetworkBenchmark` no schema OpenAPI. O campo
+`perdaPercentual` representa requisições HTTP falhas divididas pelo total de tentativas,
+não perda de pacotes IP.
+
+*Request:*
+```json
+{
+  "medidoEm": "2026-12-03T16:00:00.000Z",
+  "cenario": "api",
+  "destino": "backend /health",
+  "totalRequisicoes": 100,
+  "requisicoesBemSucedidas": 99,
+  "requisicoesFalhas": 1,
+  "timeouts": 1,
+  "latenciaMs": { "media": 8.2, "minimo": 2.1, "maximo": 51.4, "p95": 17.5, "p99": 51.4 },
+  "desvioPadraoMs": 5.1,
+  "jitterMs": 4.7,
+  "vazao": { "requisicoesPorSegundo": 120, "kilobytesPorSegundo": 84, "bytesTransferidos": 71680 },
+  "perdaPercentual": 1
+}
+```
+
+*Response (201 Created):* o mesmo resumo validado enviado na requisição.
+
+Para as definições e o modo de reproduzir as métricas, consulte
+[`metodologia-benchmark.md`](./metodologia-benchmark.md).
 
 ---
 

@@ -36,6 +36,7 @@ export const NAVEGACAO_ADMIN: NavegacaoPainel = {
     { href: "/painel/admin", nome: "Painel" },
     { href: "/painel/admin/validacoes", nome: "Validações" },
     { href: "/painel/admin/moderacao", nome: "Moderação" },
+    { href: "/painel/admin/monitoramento", nome: "Monitoramento" },
     { href: "/painel/admin/perfil", nome: "Perfil" },
   ],
 };

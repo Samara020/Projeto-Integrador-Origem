@@ -273,6 +273,96 @@ void testeGerenciadorEstoque() {
     assert(g.desfazerUltimaOperacao() == false);
 }
 
+void testeGerenciadorAtualizaOrdenacaoEIndices() {
+    GerenciadorEstoque g;
+    g.cadastrarProduto({"1", "p1", "Vaso", 4, 2, "2027-01-01"});
+    g.cadastrarProduto({"2", "p2", "Renda", 3, 1, "2026-12-01"});
+    g.cadastrarProduto({"3", "p3", "Toalha", 5, 1, "2027-12-01"});
+
+    g.cadastrarProduto({"1", "p1", "Vaso Atualizado", 7, 0, "2027-01-01"});
+    auto estoque = g.listarEstoque();
+    assert(estoque.size() == 3u);
+    assert(estoque[0].produtoId == "p1");
+    assert(estoque[0].nome == "Vaso Atualizado");
+    assert(estoque[0].quantidade == 7);
+
+    const auto porCodigo = g.consultarPorCodigo("p1");
+    assert(porCodigo && porCodigo->nome == "Vaso Atualizado");
+    assert(porCodigo->prioridadeSaida == 0);
+    assert(!g.consultarPorCodigo("inexistente"));
+    assert(!g.buscarPorNomeABB("Vaso"));
+    assert(g.buscarPorNomeABB("Vaso Atualizado")->produtoId == "p1");
+    assert(g.buscarPorNomeBinaria("Vaso Atualizado")->produtoId == "p1");
+    assert(!g.buscarPorNomeBinaria("inexistente"));
+
+    g.cadastrarProduto({"3", "p3", "Toalha", 5, 1, "2026-01-01"});
+    estoque = g.listarEstoque();
+    assert(estoque[1].produtoId == "p3");
+    assert(estoque[2].produtoId == "p2");
+
+    assert(g.reporEstoque("p1", 2));
+    assert(g.consultarPorCodigo("p1")->quantidade == 9);
+    assert(g.buscarPorNomeABB("Vaso Atualizado")->quantidade == 9);
+    assert(g.buscarPorNomeBinaria("Vaso Atualizado")->quantidade == 9);
+    assert(g.desfazerUltimaOperacao());
+    assert(g.consultarPorCodigo("p1")->quantidade == 7);
+    assert(g.buscarPorNomeABB("Vaso Atualizado")->quantidade == 7);
+    assert(g.buscarPorNomeBinaria("Vaso Atualizado")->quantidade == 7);
+}
+
+void testeRemocaoEUndoSincronizamIndices() {
+    GerenciadorEstoque g;
+    g.cadastrarProduto({"1", "p1", "Xilogravura", 5, 1, ""});
+    assert(g.removerProduto("p1"));
+    assert(g.listarEstoque().empty());
+    assert(!g.consultarPorCodigo("p1"));
+    assert(!g.buscarPorNomeABB("Xilogravura"));
+    assert(!g.buscarPorNomeBinaria("Xilogravura"));
+    assert(g.totalOperacoesHistorico() == 1u);
+
+    assert(g.desfazerUltimaOperacao());
+    assert(g.listarEstoque().size() == 1u);
+    assert(g.consultarPorCodigo("p1")->quantidade == 5);
+    assert(g.buscarPorNomeABB("Xilogravura")->produtoId == "p1");
+    assert(g.buscarPorNomeBinaria("Xilogravura")->produtoId == "p1");
+    assert(g.totalOperacoesHistorico() == 0u);
+    assert(!g.removerProduto("inexistente"));
+}
+
+void testeFalhaProcessamentoPreservaFila() {
+    GerenciadorEstoque g;
+    g.solicitarPedido({"pd1", "inexistente", 1});
+    auto resultado = g.processarProximoPedidoComStatus();
+    assert(resultado.status == StatusProcessamentoPedido::PRODUTO_INEXISTENTE);
+    assert(resultado.pedido && resultado.pedido->id == "pd1");
+    assert(g.listarFilaPedidos().size() == 1u);
+    assert(g.totalOperacoesHistorico() == 0u);
+
+    g.cadastrarProduto({"1", "p1", "Peça única", 1, 1, ""});
+    resultado = g.processarProximoPedidoComStatus();
+    assert(resultado.status == StatusProcessamentoPedido::PRODUTO_INEXISTENTE);
+    assert(g.listarFilaPedidos().size() == 1u);
+
+    GerenciadorEstoque estoque;
+    estoque.cadastrarProduto({"1", "p1", "Peça única", 1, 1, ""});
+    estoque.solicitarPedido({"pd2", "p1", 2});
+    resultado = estoque.processarProximoPedidoComStatus();
+    assert(resultado.status == StatusProcessamentoPedido::ESTOQUE_INSUFICIENTE);
+    assert(estoque.listarFilaPedidos().size() == 1u);
+    assert(estoque.consultarPorCodigo("p1")->quantidade == 1);
+    assert(estoque.totalOperacoesHistorico() == 0u);
+
+    assert(estoque.reporEstoque("p1", 1));
+    resultado = estoque.processarProximoPedidoComStatus();
+    assert(resultado.status == StatusProcessamentoPedido::PROCESSADO);
+    assert(resultado.pedido && resultado.pedido->id == "pd2");
+    assert(estoque.listarFilaPedidos().empty());
+    assert(estoque.consultarPorCodigo("p1")->quantidade == 0);
+
+    resultado = estoque.processarProximoPedidoComStatus();
+    assert(resultado.status == StatusProcessamentoPedido::FILA_VAZIA);
+}
+
 int main() {
     testeListaVazia();
     testeListaAdicaoRemocao();
@@ -282,6 +372,9 @@ int main() {
     testePilhaVazia();
     testePilhaLIFO();
     testeGerenciadorEstoque();
+    testeGerenciadorAtualizaOrdenacaoEIndices();
+    testeRemocaoEUndoSincronizamIndices();
+    testeFalhaProcessamentoPreservaFila();
     std::cout << "Todos os testes AED passaram com sucesso." << std::endl;
     return 0;
 }

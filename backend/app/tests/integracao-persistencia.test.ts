@@ -86,6 +86,83 @@ describe("Regressões da integração real e persistência", () => {
     expect((await prisma.estoque.findUniqueOrThrow({ where: { produtoId: p.id } })).quantidadeDisponivel).toBe(4);
   });
 
+  test("checkout concorrente de compradores distintos nunca vende além do estoque", async () => {
+    const artesao = await criarUsuarioArtesao();
+    const loja = await criarLoja(artesao.id);
+    const categoria = await criarCategoria();
+    const produto = await criarProduto(categoria.id, loja.id, { estoque: 1 });
+    const compradores = await Promise.all(
+      Array.from({ length: 6 }, () => criarUsuarioComprador())
+    );
+
+    const respostas = await Promise.all(
+      compradores.map(async (comprador) => {
+        await criarCarrinhoComItem(comprador.id, produto.id, 1);
+        return request(app)
+          .post("/pedidos/checkout")
+          .set("Authorization", auth(comprador))
+          .send({ enderecoEntrega: { cep: "50000-000", rua: "Rua", numero: "1" } });
+      })
+    );
+
+    expect(respostas.filter((resposta) => resposta.status === 201)).toHaveLength(1);
+    expect(respostas.filter((resposta) => resposta.status === 401).map((resposta) => resposta.body)).toEqual([]);
+    expect(respostas.map((resposta) => resposta.status).sort()).toEqual([201, ...Array(5).fill(409)]);
+    expect(await prisma.pedido.count()).toBe(1);
+    expect((await prisma.estoque.findUniqueOrThrow({ where: { produtoId: produto.id } })).quantidadeDisponivel).toBe(0);
+    expect(await prisma.filaEventoPedido.count()).toBe(1);
+  });
+
+  test("telemetria de rede é restrita a administradores e mantém o histórico dos benchmarks", async () => {
+    const admin = await criarUsuario("ADMINISTRADOR", "Admin Monitoramento");
+    const token = auth(admin);
+    const benchmark = {
+      medidoEm: new Date().toISOString(),
+      cenario: "api",
+      destino: "backend /health",
+      totalRequisicoes: 2,
+      requisicoesBemSucedidas: 2,
+      requisicoesFalhas: 0,
+      timeouts: 0,
+      latenciaMs: { media: 8, minimo: 5, maximo: 11, p95: 11, p99: 11 },
+      desvioPadraoMs: 3,
+      jitterMs: 6,
+      vazao: { requisicoesPorSegundo: 100, kilobytesPorSegundo: 5, bytesTransferidos: 1024 },
+      perdaPercentual: 0,
+    };
+
+    await request(app).get("/admin/monitoramento/rede").expect(401);
+    const inicial = await request(app)
+      .get("/admin/monitoramento/rede")
+      .set("Authorization", token)
+      .expect(200);
+    expect(inicial.body).toMatchObject({
+      servicos: {
+        api: { status: "operacional" },
+        postgres: { status: "operacional" },
+      },
+      filas: expect.any(Object),
+      historico: [],
+    });
+
+    await request(app)
+      .post("/admin/monitoramento/rede/benchmarks")
+      .set("Authorization", token)
+      .send(benchmark)
+      .expect(201);
+    const atualizado = await request(app)
+      .get("/admin/monitoramento/rede")
+      .set("Authorization", token)
+      .expect(200);
+    expect(atualizado.body.historico).toEqual([benchmark]);
+
+    await request(app)
+      .post("/admin/monitoramento/rede/benchmarks")
+      .set("Authorization", token)
+      .send({ ...benchmark, requisicoesBemSucedidas: 1 })
+      .expect(400);
+  });
+
   test("pagamentos concorrentes criam um único pagamento e histórico de aprovação", async () => {
     const u = await criarUsuarioComprador(); const a = await criarUsuarioArtesao(); const l = await criarLoja(a.id); const c = await criarCategoria();
     const p = await criarProduto(c.id, l.id); const e = await criarEndereco(); const pedido = await criarPedido(u.id, e.id, p.id);

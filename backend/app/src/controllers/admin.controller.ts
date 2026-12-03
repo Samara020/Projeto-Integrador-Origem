@@ -1,6 +1,10 @@
 import { Request, Response } from "express";
 import { adminService } from "../services/painel.service";
 import { catalogoService } from "../services/painel.service";
+import {
+  obterTelemetriaRede,
+  registrarResultadoBenchmark,
+} from "../services/monitoramento.service";
 
 export class AdminController {
   async metricas(req: Request, res: Response) {
@@ -21,6 +25,14 @@ export class AdminController {
   async alterarSenha(req: Request, res: Response) {
     const resultado = await adminService.alterarSenhaAdmin(req.usuario!.id, req.body);
     return res.json(resultado);
+  }
+
+  async monitoramentoRede(_req: Request, res: Response) {
+    return res.json(await obterTelemetriaRede());
+  }
+
+  async registrarBenchmarkRede(req: Request, res: Response) {
+    return res.status(201).json(registrarResultadoBenchmark(req.body));
   }
 }
 

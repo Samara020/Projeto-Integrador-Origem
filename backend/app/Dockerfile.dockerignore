@@ -5,3 +5,9 @@
 !backend/app/prisma
 !backend/app/src
 !database/sql
+!aed
+!aed/Makefile
+!aed/include
+!aed/include/**
+!aed/src
+!aed/src/**

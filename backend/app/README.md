@@ -32,6 +32,14 @@ independente e não faz parte deste documento. Consulte
 [`docs/ContratoDeAPI.md`](../../docs/ContratoDeAPI.md) para convenções e
 divergências funcionais conhecidas.
 
+O motor oficial de AED é o módulo C++17 em [`aed/`](../../aed/). O backend pode
+consumi-lo pelo serviço interno `src/services/aed-cli.service.ts`, que mantém
+um processo `aed_cli` ativo e troca comandos/respostas em JSON Lines por
+`stdin`/`stdout`. Compile-o na raiz com `make -C aed aed_cli`; o caminho padrão
+é `aed/bin/aed_cli`, podendo ser substituído por `AED_CLI_PATH`. Esse processo
+mantém estado apenas em memória; checkout e estoque transacional permanecem no
+PostgreSQL.
+
 ---
 
 ## Variáveis de ambiente
@@ -61,6 +69,7 @@ RECOMENDACAO_TIMEOUT_MS=2000
 | `RECOMENDACAO_API_URL` | URL do serviço de IA (`modulo-ia`, BentoML). Sem ela, usa baseline local | `""` |
 | `RECOMENDACAO_API_KEY` | Chave enviada no cabeçalho `X-API-Key` ao `modulo-ia` | `origem-mockup-key` |
 | `RECOMENDACAO_TIMEOUT_MS` | Timeout (ms) da chamada ao `modulo-ia` antes do fallback | `2000` |
+| `AED_CLI_PATH` | Caminho para o executável persistente do motor AED em C++ | `aed/bin/aed_cli` |
 | `FILA_PEDIDOS_INTERVALO_MS` | Intervalo de polling do worker da fila de pedidos (ms) | `2000` |
 | `FILA_PEDIDOS_LOTE` | Quantidade máxima de eventos reivindicados por ciclo | `5` |
 | `FILA_PEDIDOS_LEASE_MS` | Tempo de lock antes de recuperação após queda de worker (ms) | `30000` |

@@ -1,267 +1,263 @@
-#include <iostream>
-#include <iomanip>
-#include <vector>
-#include <string>
-#include <chrono>
 #include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
 #include <random>
+#include <string>
+#include <vector>
 
-#include "ListaEncadeada.hpp"
-#include "Fila.hpp"
-#include "Pilha.hpp"
-#include "GerenciadorEstoque.hpp"
-#include "TabelaHash.hpp"
 #include "ArvoreBinariaBusca.hpp"
 #include "BuscaBinaria.hpp"
+#include "Fila.hpp"
+#include "ListaEncadeada.hpp"
+#include "Pilha.hpp"
+#include "TabelaHash.hpp"
 
 using namespace aed;
 
 struct ProdutoSintetico {
     int id;
     std::string codigo;
-    std::string nome;
-    double preco;
-    int prioridadeSaida;
-    std::string validade;
 
     bool operator<(const ProdutoSintetico& outro) const {
         return id < outro.id;
     }
 };
 
-struct MetricaVolume {
-    int volume;
-    double hashInsMs;
-    double hashBuscaMs;
-    double bstInsMs;
-    double bstBuscaMs;
-    double buscaBinMs;
-    double mediaCompBin;
-    double buscaLinearMs;
-    double filaMs;
-    double pilhaMs;
+struct Metricas {
+    double hashInsercaoMs = 0;
+    double hashBuscaMs = 0;
+    double abbInsercaoMs = 0;
+    double abbBuscaMs = 0;
+    double buscaBinariaMs = 0;
+    double comparacoesBinarias = 0;
+    double listaBuscaMs = -1;
+    double filaMs = 0;
+    double pilhaMs = 0;
 };
 
-std::vector<ProdutoSintetico> gerarProdutos(int n) {
-    std::vector<ProdutoSintetico> lista;
-    lista.reserve(n);
-    const std::vector<std::string> cats = {"Ceramica", "Madeira", "Xilogravura", "Renda", "Couro"};
+struct Resumo {
+    double media;
+    double desvioPadrao;
+};
 
-    for (int i = 1; i <= n; ++i) {
-        ProdutoSintetico p;
-        p.id = i;
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "PRD-%06d", i);
-        p.codigo = buf;
-        p.nome = "Peca " + cats[i % cats.size()] + " #" + std::to_string(i);
-        p.preco = 20.0 + (i * 17 % 500);
-        p.prioridadeSaida = (i * 7 % 10) + 1;
-        p.validade = "2027-01-01";
-        lista.push_back(p);
+constexpr int AQUECIMENTOS = 3;
+constexpr int REPETICOES = 10;
+volatile std::size_t checksumBenchmark = 0;
+
+std::vector<ProdutoSintetico> gerarProdutos(int quantidade) {
+    std::vector<ProdutoSintetico> produtos;
+    produtos.reserve(static_cast<std::size_t>(quantidade));
+    for (int i = 1; i <= quantidade; ++i) {
+        produtos.push_back({
+            i,
+            "PRD-" + std::to_string(i),
+        });
     }
-    return lista;
+    return produtos;
+}
+
+template <typename Funcao>
+double medir(Funcao funcao) {
+    const auto inicio = std::chrono::steady_clock::now();
+    funcao();
+    const auto fim = std::chrono::steady_clock::now();
+    return std::chrono::duration<double, std::milli>(fim - inicio).count();
+}
+
+Metricas executarVolume(int quantidade, unsigned int semente) {
+    const auto produtos = gerarProdutos(quantidade);
+    const int quantidadeBuscas = std::min(100, quantidade);
+    std::vector<ProdutoSintetico> amostras;
+    amostras.reserve(static_cast<std::size_t>(quantidadeBuscas));
+    for (int i = 0; i < quantidadeBuscas; ++i) {
+        const int indice = quantidadeBuscas == 1
+                               ? 0
+                               : (i * (quantidade - 1)) / quantidadeBuscas;
+        amostras.push_back(produtos[static_cast<std::size_t>(indice)]);
+    }
+
+    Metricas metricas;
+    TabelaHash<std::string, ProdutoSintetico> tabela(
+        static_cast<std::size_t>(std::max(16, quantidade / 2)));
+    metricas.hashInsercaoMs = medir([&] {
+        for (const auto& produto : produtos) {
+            tabela.inserir(produto.codigo, produto);
+        }
+    });
+
+    metricas.hashBuscaMs = medir([&] {
+        for (const auto& amostra : amostras) {
+            ProdutoSintetico encontrado{};
+            if (tabela.buscar(amostra.codigo, encontrado)) {
+                checksumBenchmark += static_cast<std::size_t>(encontrado.id);
+            }
+        }
+    });
+
+    auto produtosEmbaralhados = produtos;
+    std::mt19937 gerador(semente);
+    std::shuffle(produtosEmbaralhados.begin(), produtosEmbaralhados.end(),
+                 gerador);
+    ArvoreBinariaBusca<ProdutoSintetico> abb;
+    metricas.abbInsercaoMs = medir([&] {
+        for (const auto& produto : produtosEmbaralhados) {
+            abb.inserir(produto);
+        }
+    });
+
+    metricas.abbBuscaMs = medir([&] {
+        for (const auto& amostra : amostras) {
+            ProdutoSintetico encontrado{};
+            if (abb.buscar(amostra, encontrado)) {
+                checksumBenchmark += static_cast<std::size_t>(encontrado.id);
+            }
+        }
+    });
+
+    metricas.buscaBinariaMs = medir([&] {
+        int comparacoes = 0;
+        for (const auto& amostra : amostras) {
+            const auto resultado = buscaBinaria(
+                produtos, amostra.id,
+                [](const ProdutoSintetico& produto, int id) {
+                    if (produto.id < id) return -1;
+                    if (produto.id > id) return 1;
+                    return 0;
+                });
+            comparacoes += resultado.comparacoes;
+            if (resultado.encontrado) {
+                checksumBenchmark += static_cast<std::size_t>(
+                    produtos[static_cast<std::size_t>(resultado.index)].id);
+            }
+        }
+        metricas.comparacoesBinarias =
+            static_cast<double>(comparacoes) / quantidadeBuscas;
+    });
+
+    if (quantidade <= 10000) {
+        ListaEncadeada<ProdutoSintetico> lista;
+        for (const auto& produto : produtos) {
+            lista.adicionarNoFim(produto);
+        }
+        const auto itensLista = lista.paraVetor();
+        metricas.listaBuscaMs = medir([&] {
+            for (const auto& amostra : amostras) {
+                const auto encontrado = std::find_if(
+                    itensLista.begin(), itensLista.end(),
+                    [&amostra](const ProdutoSintetico& produto) {
+                        return produto.codigo == amostra.codigo;
+                    });
+                if (encontrado != itensLista.end()) {
+                    checksumBenchmark +=
+                        static_cast<std::size_t>(encontrado->id);
+                }
+            }
+        });
+    }
+
+    Fila<ProdutoSintetico> fila;
+    metricas.filaMs = medir([&] {
+        for (const auto& produto : produtos) {
+            fila.enfileirar(produto);
+        }
+        while (!fila.estaVazia()) {
+            checksumBenchmark +=
+                static_cast<std::size_t>(fila.desenfileirar().id);
+        }
+    });
+
+    Pilha<ProdutoSintetico> pilha;
+    metricas.pilhaMs = medir([&] {
+        for (const auto& produto : produtos) {
+            pilha.empilhar(produto);
+        }
+        while (!pilha.estaVazia()) {
+            checksumBenchmark +=
+                static_cast<std::size_t>(pilha.desempilhar().id);
+        }
+    });
+
+    return metricas;
+}
+
+Resumo resumir(const std::vector<double>& valores) {
+    double soma = 0;
+    for (const double valor : valores) {
+        soma += valor;
+    }
+    const double media = soma / static_cast<double>(valores.size());
+    double somaQuadrados = 0;
+    for (const double valor : valores) {
+        somaQuadrados += (valor - media) * (valor - media);
+    }
+    const double variancia =
+        somaQuadrados / static_cast<double>(valores.size() - 1);
+    return {media, std::sqrt(variancia)};
+}
+
+void imprimirResumo(const char* nome, const std::vector<double>& valores,
+                    int largura = 26) {
+    const Resumo resumo = resumir(valores);
+    std::cout << std::left << std::setw(largura) << nome << std::right
+              << std::fixed << std::setprecision(3) << std::setw(10)
+              << resumo.media << " +/- " << std::setw(9)
+              << resumo.desvioPadrao << '\n';
 }
 
 int main() {
-    std::cout << "================================================================================\n";
-    std::cout << "  ORIGEM · BENCHMARK E ANÁLISE DE COMPLEXIDADE EM C++ (AED — UNIDADE 2)        \n";
-    std::cout << "================================================================================\n\n";
+    const std::vector<int> volumes = {100, 1000, 10000, 50000, 100000};
+    std::cout << "Benchmark AED C++ | " << AQUECIMENTOS
+              << " aquecimentos + " << REPETICOES << " repeticoes medidas\n";
 
-    std::vector<int> volumes = {100, 1000, 10000, 50000, 100000};
-    std::vector<MetricaVolume> relatorio;
-
-    for (int n : volumes) {
-        std::cout << "--> Executando testes com volume sintético: N = " << n << " itens...\n";
-        auto produtos = gerarProdutos(n);
-
-        int qtdBuscas = std::min(100, n);
-        std::vector<ProdutoSintetico> amostras;
-        amostras.reserve(qtdBuscas);
-        for (int i = 0; i < qtdBuscas; ++i) {
-            int idx = (i * (n - 1)) / qtdBuscas;
-            amostras.push_back(produtos[idx]);
+    for (const int quantidade : volumes) {
+        for (int i = 0; i < AQUECIMENTOS; ++i) {
+            (void)executarVolume(quantidade,
+                                static_cast<unsigned int>(12345 + i));
         }
 
-        // 1. Tabela Hash (Índice de estoque por código)
-        TabelaHash<std::string, ProdutoSintetico> tabela(std::max(16, n / 2));
-        auto t0 = std::chrono::high_resolution_clock::now();
-        for (const auto& p : produtos) {
-            tabela.inserir(p.codigo, p);
+        std::vector<Metricas> rodadas;
+        rodadas.reserve(REPETICOES);
+        for (int i = 0; i < REPETICOES; ++i) {
+            rodadas.push_back(executarVolume(
+                quantidade, static_cast<unsigned int>(12345 + i)));
         }
-        auto t1 = std::chrono::high_resolution_clock::now();
-        double hashInsMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
 
-        t0 = std::chrono::high_resolution_clock::now();
-        ProdutoSintetico resHash;
-        for (const auto& a : amostras) {
-            tabela.buscar(a.codigo, resHash);
-        }
-        t1 = std::chrono::high_resolution_clock::now();
-        double hashBuscaMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-        // 2. BST (Árvore Binária de Busca)
-        // Embaralha para inserção de distribuição balanceada
-        auto embaralhados = produtos;
-        std::mt19937 g(12345);
-        std::shuffle(embaralhados.begin(), embaralhados.end(), g);
-
-        ArvoreBinariaBusca<ProdutoSintetico> bst;
-        t0 = std::chrono::high_resolution_clock::now();
-        for (const auto& p : embaralhados) {
-            bst.inserir(p);
-        }
-        t1 = std::chrono::high_resolution_clock::now();
-        double bstInsMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-        t0 = std::chrono::high_resolution_clock::now();
-        ProdutoSintetico resBst;
-        for (const auto& a : amostras) {
-            bst.buscar(a, resBst);
-        }
-        t1 = std::chrono::high_resolution_clock::now();
-        double bstBuscaMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-        // 3. Busca Binária
-        auto ordenados = produtos; // já está ordenado por ID
-        auto compTresVias = [](const ProdutoSintetico& a, int idAlvo) {
-            if (a.id < idAlvo) return -1;
-            if (a.id > idAlvo) return 1;
-            return 0;
-        };
-
-        long long totalComp = 0;
-        t0 = std::chrono::high_resolution_clock::now();
-        for (const auto& a : amostras) {
-            auto res = buscaBinaria(ordenados, a.id, compTresVias);
-            totalComp += res.comparacoes;
-        }
-        t1 = std::chrono::high_resolution_clock::now();
-        double buscaBinMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-        double mediaComp = static_cast<double>(totalComp) / qtdBuscas;
-
-        // 4. Busca Linear em Lista Encadeada (para comparação de O(n))
-        double buscaLinearMs = -1.0;
-        if (n <= 10000) {
-            ListaEncadeada<ProdutoSintetico> lista;
-            for (const auto& p : produtos) {
-                lista.adicionarNoFim(p);
+        std::vector<double> hashInsercao, hashBusca, abbInsercao, abbBusca;
+        std::vector<double> buscaBinaria, comparacoes, listaBusca, fila, pilha;
+        for (const auto& rodada : rodadas) {
+            hashInsercao.push_back(rodada.hashInsercaoMs);
+            hashBusca.push_back(rodada.hashBuscaMs);
+            abbInsercao.push_back(rodada.abbInsercaoMs);
+            abbBusca.push_back(rodada.abbBuscaMs);
+            buscaBinaria.push_back(rodada.buscaBinariaMs);
+            comparacoes.push_back(rodada.comparacoesBinarias);
+            if (rodada.listaBuscaMs >= 0) {
+                listaBusca.push_back(rodada.listaBuscaMs);
             }
-            t0 = std::chrono::high_resolution_clock::now();
-            auto vetorLista = lista.paraVetor();
-            for (const auto& a : amostras) {
-                for (const auto& item : vetorLista) {
-                    if (item.codigo == a.codigo) break;
-                }
-            }
-            t1 = std::chrono::high_resolution_clock::now();
-            buscaLinearMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+            fila.push_back(rodada.filaMs);
+            pilha.push_back(rodada.pilhaMs);
         }
 
-        // 5. Fila FIFO (O(1))
-        Fila<ProdutoSintetico> fila;
-        t0 = std::chrono::high_resolution_clock::now();
-        for (const auto& p : produtos) {
-            fila.enfileirar(p);
-        }
-        while (!fila.estaVazia()) {
-            fila.desenfileirar();
-        }
-        t1 = std::chrono::high_resolution_clock::now();
-        double filaMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-        // 6. Pilha LIFO (O(1))
-        Pilha<ProdutoSintetico> pilha;
-        t0 = std::chrono::high_resolution_clock::now();
-        for (const auto& p : produtos) {
-            pilha.empilhar(p);
-        }
-        while (!pilha.estaVazia()) {
-            pilha.desempilhar();
-        }
-        t1 = std::chrono::high_resolution_clock::now();
-        double pilhaMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-
-        relatorio.push_back({n, hashInsMs, hashBuscaMs, bstInsMs, bstBuscaMs, buscaBinMs, mediaComp, buscaLinearMs, filaMs, pilhaMs});
-    }
-
-    std::cout << "\n========================================================================================================\n";
-    std::cout << "  TABELA COMPARATIVA: TEMPO DE EXECUÇÃO EM MILISSEGUNDOS (C++17)                                         \n";
-    std::cout << "========================================================================================================\n";
-    std::cout << std::left
-              << std::setw(10) << "Volume"
-              << std::setw(15) << "Hash Ins(ms)"
-              << std::setw(15) << "Hash Busca"
-              << std::setw(15) << "BST Ins(ms)"
-              << std::setw(15) << "BST Busca"
-              << std::setw(14) << "BuscaBin(ms)"
-              << std::setw(14) << "Média Comp"
-              << std::setw(14) << "Linear(ms)"
-              << std::setw(12) << "Fila(ms)"
-              << std::setw(12) << "Pilha(ms)"
-              << "\n";
-    std::cout << "--------------------------------------------------------------------------------------------------------\n";
-
-    for (const auto& r : relatorio) {
-        std::cout << std::left
-                  << std::setw(10) << r.volume
-                  << std::setw(15) << std::fixed << std::setprecision(4) << r.hashInsMs
-                  << std::setw(15) << std::fixed << std::setprecision(4) << r.hashBuscaMs
-                  << std::setw(15) << std::fixed << std::setprecision(4) << r.bstInsMs
-                  << std::setw(15) << std::fixed << std::setprecision(4) << r.bstBuscaMs
-                  << std::setw(14) << std::fixed << std::setprecision(4) << r.buscaBinMs
-                  << std::setw(14) << std::fixed << std::setprecision(1) << r.mediaCompBin;
-        if (r.buscaLinearMs >= 0) {
-            std::cout << std::setw(14) << std::fixed << std::setprecision(4) << r.buscaLinearMs;
+        std::cout << "\nN = " << quantidade
+                  << " (tempos: media +/- desvio padrao em ms; comparacoes sem unidade)\n";
+        imprimirResumo("Hash insercao", hashInsercao);
+        imprimirResumo("Hash busca (100)", hashBusca);
+        imprimirResumo("ABB insercao", abbInsercao);
+        imprimirResumo("ABB busca (100)", abbBusca);
+        imprimirResumo("Busca binaria (100)", buscaBinaria);
+        imprimirResumo("Comparacoes binarias", comparacoes);
+        if (!listaBusca.empty()) {
+            imprimirResumo("Lista linear (100)", listaBusca);
         } else {
-            std::cout << std::setw(14) << "N/A (O(N))";
+            std::cout << std::left << std::setw(26) << "Lista linear (100)"
+                      << "nao medida para N > 10000\n";
         }
-        std::cout << std::setw(12) << std::fixed << std::setprecision(4) << r.filaMs
-                  << std::setw(12) << std::fixed << std::setprecision(4) << r.pilhaMs
-                  << "\n";
-    }
-    std::cout << "========================================================================================================\n";
-
-    // Demonstração do Gerenciador de Estoque Comercial (Lista ordenada + Fila + Pilha de Undo)
-    std::cout << "\n--> Demonstracao do fluxo comercial em C++ com GerenciadorEstoque:\n";
-    GerenciadorEstoque estoque;
-
-    ItemEstoque i1;
-    i1.id = "1"; i1.produtoId = "PRD-001"; i1.nome = "Vaso Barro Maragogipinho";
-    i1.quantidade = 10; i1.prioridadeSaida = 2; i1.validade = "2026-12-31";
-    estoque.cadastrarProduto(i1);
-
-    ItemEstoque i2;
-    i2.id = "2"; i2.produtoId = "PRD-002"; i2.nome = "Queijo Coalho Tradicional";
-    i2.quantidade = 6; i2.prioridadeSaida = 1; i2.validade = "2026-05-10";
-    estoque.cadastrarProduto(i2);
-
-    std::cout << "Estoque inicial ordenado por prioridade de saida:\n";
-    for (const auto& item : estoque.listarEstoque()) {
-        std::cout << "  - [Prioridade " << item.prioridadeSaida << "] " << item.nome << " | Qtd: " << item.quantidade << "\n";
+        imprimirResumo("Fila enfileira/remove", fila);
+        imprimirResumo("Pilha empilha/desempilha", pilha);
     }
 
-    std::cout << "Recebendo pedido na Fila (FIFO)...\n";
-    PedidoRequisicao ped{"PED-100", "PRD-002", 4};
-    estoque.solicitarPedido(ped);
-
-    std::cout << "Processando pedido da fila...\n";
-    auto atendido = estoque.processarProximoPedido();
-    std::cout << "  Pedido atendido: " << atendido.id << " de " << atendido.quantidade << " unidades de " << atendido.produtoId << "\n";
-
-    std::cout << "Estoque pos-baixa:\n";
-    for (const auto& item : estoque.listarEstoque()) {
-        std::cout << "  - " << item.nome << " | Qtd: " << item.quantidade << "\n";
-    }
-
-    std::cout << "Cliente desistiu da compra. Acionando Desfazer (Undo via Pilha LIFO)...\n";
-    bool desfez = estoque.desfazerUltimaOperacao();
-    std::cout << "  Desfazer concluido: " << (desfez ? "SIM" : "NAO") << "\n";
-
-    std::cout << "Estoque restaurado:\n";
-    for (const auto& item : estoque.listarEstoque()) {
-        std::cout << "  - " << item.nome << " | Qtd: " << item.quantidade << "\n";
-    }
-    std::cout << "================================================================================\n\n";
-
+    std::cout << "\nChecksum: " << checksumBenchmark << '\n';
     return 0;
 }
