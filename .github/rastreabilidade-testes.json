@@ -33,6 +33,10 @@
       "hu": [],
       "origem": "título"
     },
+    "frontend/tests/api/cache-e-assincrono.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação ponta a ponta do cache HTTP (X-Cache MISS/HIT e invalidação após mutações) e do processamento assíncrono de eventos pós-pedido pelo worker."
+    },
     "frontend/tests/api/contrato.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Formato das respostas da API contra docs/ContratoDeAPI.md: modelo de produto, lista paginada e erro."
@@ -361,6 +365,10 @@
       ],
       "origem": "título"
     },
+    "backend/app/tests/cache-otimizacao.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação do cache em memória (TTL, expiração, LRU, clonagem defensiva, invalidação por mutação, proteção de fluxos críticos) e eliminação de consultas N+1."
+    },
       "backend/app/tests/error-middleware.unit.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Validação do tratamento de erros do Prisma pelo middleware e da padronização das respostas HTTP."
@@ -507,6 +515,17 @@
       "origem": "atribuição"
     },
     "backend/app/tests/seguranca-regressao.test.ts": {
+      "tipo": "requisito",
+      "casos": [
+        "TC15"
+      ],
+      "hu": [
+        "HU-01",
+        "HU-14"
+      ],
+      "origem": "título"
+    },
+    "backend/app/tests/sessao-versao.unit.test.ts": {
       "tipo": "requisito",
       "casos": [
         "TC15"

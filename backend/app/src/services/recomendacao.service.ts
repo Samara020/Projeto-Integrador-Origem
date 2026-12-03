@@ -299,6 +299,8 @@ export const recomendacaoService = {
     const regiao = normalizarTexto(filtros.regiao);
     const limite = normalizarLimite(filtros.limite);
 
+    // Consulta direta ao PostgreSQL para refletir em tempo real qualquer alteração
+    // de elegibilidade, pausa ou estoque (Card 19 · TP09).
     const catalogoAprovado = filtrarCatalogoAprovado(
       await produtoRepository.catalogoParaRecomendacao()
     );

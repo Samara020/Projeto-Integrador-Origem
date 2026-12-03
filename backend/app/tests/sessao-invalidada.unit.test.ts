@@ -18,10 +18,10 @@ const comInvalidacao = (versaoSessao: number) =>
 describe("TC11 · sessão invalidada após troca de senha (Card #17)", () => {
   beforeEach(() => consultar.mockReset());
 
-  test("usuário sem invalidação aceita token com ou sem sv", async () => {
+  test("usuário sem invalidação aceita token com sv e rejeita token legado sem sv", async () => {
     consultar.mockResolvedValue([]);
     await expect(sessaoUsuarioInvalidada("1", CORTE, 1)).resolves.toBe(false);
-    await expect(sessaoUsuarioInvalidada("1", CORTE)).resolves.toBe(false);
+    await expect(sessaoUsuarioInvalidada("1", CORTE)).resolves.toBe(true);
   });
 
   test("token com sv só vale na versão atual", async () => {

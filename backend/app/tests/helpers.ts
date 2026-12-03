@@ -1,7 +1,9 @@
 import prisma from "../src/lib/prisma";
+import { cacheCatalogo } from "../src/lib/cache";
 import jwt from "jsonwebtoken";
 
 export async function limparBanco() {
+  cacheCatalogo.limpar();
   await prisma.tentativaLogin.deleteMany();
   await prisma.ticketMensagem.deleteMany();
   await prisma.ticket.deleteMany();
@@ -25,8 +27,8 @@ export async function limparBanco() {
   await prisma.usuario.deleteMany();
 }
 
-export function gerarToken(id: number | string, papel: string): string {
-  return jwt.sign({ id: String(id), papel }, process.env.JWT_SECRET ?? "test_secret", {
+export function gerarToken(id: number | string, papel: string, sv = 1): string {
+  return jwt.sign({ id: String(id), papel, sv }, process.env.JWT_SECRET ?? "test_secret", {
     expiresIn: "1h",
   });
 }

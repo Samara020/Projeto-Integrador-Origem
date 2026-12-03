@@ -146,25 +146,21 @@ export async function sessaoUsuarioInvalidada(
   _emitidoEm?: number,
   sv?: number
 ): Promise<boolean> {
+  // Tokens sem claim de versão monotônica (sv inteiro >= 1) são sempre rejeitados;
+  // nenhuma exceção para tokens legados sem sv é permitida.
+  if (typeof sv !== "number" || !Number.isInteger(sv) || sv < 1) {
+    return true;
+  }
+
   await garantirTabelas();
   const registros = await prisma.$queryRawUnsafe<{ invalidado_ate: bigint | number; versao_sessao?: number | bigint }[]>(
     `SELECT invalidado_ate, versao_sessao FROM sessoes_invalidadas_usuario WHERE usuario_id = $1 LIMIT 1`,
     String(usuarioId)
   );
-  // Usuário que nunca teve sessão invalidada: qualquer token válido continua aceito.
-  if (!registros || registros.length === 0) return false;
-  const versaoAtual = Number(registros[0].versao_sessao) || 1;
+  const versaoAtual =
+    !registros || registros.length === 0 ? 1 : Number(registros[0].versao_sessao) || 1;
 
-  // 1. Tokens com versão de sessão (sv): só a versão atual é aceita.
-  // Rejeita sv anterior (sessão antiga) e sv maior (valor forjado ou divergente).
-  if (typeof sv === "number") {
-    return sv !== versaoAtual;
-  }
-
-  // 2. Tokens legados, sem sv (emitidos antes da versão de sessão existir):
-  // se o usuário já teve as sessões invalidadas, eles são sempre rejeitados.
-  // Antes a decisão comparava o `iat` com o segundo da invalidação, o que deixava
-  // uma exceção para tokens emitidos naquele mesmo segundo (Card #17). Todo token
-  // emitido hoje carrega sv, então o pior efeito desta regra é pedir login de novo.
-  return true;
+  // Exige correspondência estrita (sv === versaoAtual), independentemente do segundo (iat).
+  // Rejeita sessões anteriores (sv < versaoAtual) e versões divergentes/forjadas (sv > versaoAtual).
+  return sv !== versaoAtual;
 }

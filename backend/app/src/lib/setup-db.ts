@@ -10,6 +10,7 @@ const MIGRACOES_IDEMPOTENTES = [
   "11_regras_integridade_complementares.sql",
   "12_indices_desempenho_consultas.sql",
   "13_fila_eventos_pedido.sql",
+  "14_indices_catalogo_e_otimizacao.sql",
 ];
 
 export function dividirComandos(sql: string): string[] {

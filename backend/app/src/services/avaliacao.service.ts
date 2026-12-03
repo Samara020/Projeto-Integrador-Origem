@@ -1,4 +1,5 @@
 import { ErroApp } from "../middleware/error";
+import { invalidarCacheProdutos } from "../lib/cache";
 import { avaliacaoRepository, produtoRepository } from "../repositories";
 
 export const avaliacaoService = {
@@ -23,6 +24,8 @@ export const avaliacaoService = {
       status: suspeita ? "EM_MODERACAO" : "PUBLICADO", motivo: suspeita ? "LINK_OU_CONTATO" : null,
     });
 
+    invalidarCacheProdutos(produto.id);
+
     return {
       id: avaliacao.id,
       status: avaliacao.status,
@@ -36,13 +39,11 @@ export const avaliacaoService = {
         ? avaliacoes.reduce((s: number, a: any) => s + a.nota, 0) / avaliacoes.length
         : 0;
 
-    // O SQL nao guarda "compra verificada": calcula pelo historico de pedidos.
-    const compras = new Map<number, boolean>();
-    for (const a of avaliacoes) {
-      if (compras.has(a.usuarioId)) continue;
-      const pedido = await avaliacaoRepository.buscarPedidoDoProduto(a.usuarioId, a.produtoId);
-      compras.set(a.usuarioId, pedido !== null);
-    }
+    // Consulta única em lote (elimina o padrão N+1 ao verificar compras confirmadas).
+    const compradoresVerificados = await avaliacaoRepository.listarUsuariosComCompraVerificada(
+      avaliacoes.map((a: any) => a.usuarioId),
+      produtoId
+    );
 
     return {
       media: Math.round(media * 10) / 10,
@@ -54,7 +55,7 @@ export const avaliacaoService = {
         nota: a.nota,
         comentario: a.comentario ?? "",
         criadoEm: a.dataAvaliacao,
-        compraVerificada: compras.get(a.usuarioId) ?? false,
+        compraVerificada: compradoresVerificados.has(a.usuarioId),
       })),
     };
   },
@@ -107,19 +108,22 @@ export const avaliacaoService = {
 
     const status = acao === "REMOVER" ? "REMOVIDO" : "PUBLICADO";
     await avaliacaoRepository.moderar(id, status);
+    invalidarCacheProdutos(avaliacao.produtoId);
 
     return { id: avaliacao.id, status };
   },
 
   async listarPorComprador(usuarioId: string) {
     const avaliacoes = await avaliacaoRepository.listarPorComprador(usuarioId);
-    const pedidos = await Promise.all(
-      avaliacoes.map((a: any) => avaliacaoRepository.buscarPedidoDoProduto(a.usuarioId, a.produtoId))
+    // Consulta única em lote (elimina o padrão N+1 ao vincular pedidos do comprador).
+    const pedidosPorProduto = await avaliacaoRepository.listarPedidosDosProdutos(
+      usuarioId,
+      avaliacoes.map((a: any) => a.produtoId)
     );
 
-    return avaliacoes.map((a: any, i: number) => ({
+    return avaliacoes.map((a: any) => ({
       id: a.id,
-      pedidoId: pedidos[i]?.id ?? null,
+      pedidoId: pedidosPorProduto.get(a.produtoId) ?? null,
       produtoId: a.produtoId,
       nota: a.nota,
       comentario: a.comentario ?? "",

@@ -1,7 +1,8 @@
 import prisma from "../lib/prisma";
 import { Id, toId } from "../lib/ids";
 
-const incluir = { produto: true, usuario: true };
+const STATUS_COMPRA_CONFIRMADA = ["PAGO", "EM_PRODUCAO", "PRONTO", "ENVIADO", "ENTREGUE"];
+
 export const avaliacaoRepository = {
   criar(dados: { usuarioId: Id; produtoId: Id; nota: number; comentario?: string | null; status?: string; motivo?: string | null }) {
     return prisma.avaliacao.create({ data: {
@@ -12,25 +13,78 @@ export const avaliacaoRepository = {
   },
   buscarPedidoDoProduto(usuarioId: Id, produtoId: Id) {
     return prisma.pedido.findFirst({
-      where: { usuarioId: toId(usuarioId), status: { in: ["PAGO", "EM_PRODUCAO", "PRONTO", "ENVIADO", "ENTREGUE"] }, itens: { some: { produtoId: toId(produtoId) } } },
+      where: { usuarioId: toId(usuarioId), status: { in: STATUS_COMPRA_CONFIRMADA }, itens: { some: { produtoId: toId(produtoId) } } },
       orderBy: { id: "desc" },
     });
+  },
+  async listarUsuariosComCompraVerificada(usuarioIds: Id[], produtoId: Id): Promise<Set<number>> {
+    const idsUnicos = Array.from(new Set(usuarioIds.map(toId)));
+    if (idsUnicos.length === 0) return new Set<number>();
+
+    const pedidos = await prisma.pedido.findMany({
+      where: {
+        usuarioId: { in: idsUnicos },
+        status: { in: STATUS_COMPRA_CONFIRMADA },
+        itens: { some: { produtoId: toId(produtoId) } },
+      },
+      select: { usuarioId: true },
+      distinct: ["usuarioId"],
+    });
+    return new Set(pedidos.map((p) => p.usuarioId));
+  },
+  async listarPedidosDosProdutos(usuarioId: Id, produtoIds: Id[]): Promise<Map<number, number>> {
+    const idsUnicos = Array.from(new Set(produtoIds.map(toId)));
+    const mapa = new Map<number, number>();
+    if (idsUnicos.length === 0) return mapa;
+
+    const pedidos = await prisma.pedido.findMany({
+      where: {
+        usuarioId: toId(usuarioId),
+        status: { in: STATUS_COMPRA_CONFIRMADA },
+        itens: { some: { produtoId: { in: idsUnicos } } },
+      },
+      orderBy: { id: "desc" },
+      select: {
+        id: true,
+        itens: {
+          where: { produtoId: { in: idsUnicos } },
+          select: { produtoId: true },
+        },
+      },
+    });
+
+    for (const pedido of pedidos) {
+      for (const item of pedido.itens) {
+        if (!mapa.has(item.produtoId)) {
+          mapa.set(item.produtoId, pedido.id);
+        }
+      }
+    }
+    return mapa;
   },
   buscarPedidoElegivel(pedidoId: Id | undefined, usuarioId: Id, produtoId: Id) {
     return prisma.pedido.findFirst({
       where: {
         id: pedidoId ? toId(pedidoId) : -1,
         usuarioId: toId(usuarioId),
-        status: { in: ["PAGO", "EM_PRODUCAO", "PRONTO", "ENVIADO", "ENTREGUE"] },
+        status: { in: STATUS_COMPRA_CONFIRMADA },
         itens: { some: { produtoId: toId(produtoId) } },
       },
     });
   },
   listarPorProduto(produtoId: Id) {
-    return prisma.avaliacao.findMany({ where: { produtoId: toId(produtoId), status: "PUBLICADO" }, orderBy: { dataAvaliacao: "desc" }, include: incluir });
+    return prisma.avaliacao.findMany({
+      where: { produtoId: toId(produtoId), status: "PUBLICADO" },
+      orderBy: { dataAvaliacao: "desc" },
+      include: { usuario: { select: { nome: true } } },
+    });
   },
   listarPorLoja(lojaId: Id) {
-    return prisma.avaliacao.findMany({ where: { produto: { lojaId: toId(lojaId) }, status: "PUBLICADO" }, orderBy: { dataAvaliacao: "desc" }, include: incluir });
+    return prisma.avaliacao.findMany({
+      where: { produto: { lojaId: toId(lojaId) }, status: "PUBLICADO" },
+      orderBy: { dataAvaliacao: "desc" },
+      select: { id: true, nota: true, comentario: true },
+    });
   },
   buscarPorId(id: Id) { return prisma.avaliacao.findUnique({ where: { id: toId(id) } }); },
   moderar(id: Id, status: "PUBLICADO" | "REMOVIDO") {

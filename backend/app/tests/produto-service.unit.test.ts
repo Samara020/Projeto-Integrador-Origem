@@ -1,4 +1,5 @@
 import { produtoService } from "../src/services/produto.service";
+import { cacheCatalogo } from "../src/lib/cache";
 import { produtoRepository, lojaRepository, categoriaRepository } from "../src/repositories";
 
 jest.mock("../src/repositories", () => ({
@@ -28,6 +29,7 @@ jest.mock("../src/repositories", () => ({
 describe("produtoService (testes unitários puros sem banco de dados)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    cacheCatalogo.limpar();
   });
 
   test("listarPeloArtesao calcula contagens exclusivas com base nos campos pausado e estoque do banco", async () => {
@@ -158,6 +160,7 @@ describe("produtoService (testes unitários puros sem banco de dados)", () => {
 describe("produtoService - persistência de campos F1 (mocks, sem banco de dados)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    cacheCatalogo.limpar();
   });
 
   test("criar envia campos F1 ao repository e devolve sku gravado, nao default inventado", async () => {

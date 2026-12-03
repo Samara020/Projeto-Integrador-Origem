@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { ProdutosController } from "../src/controllers/produtos.controller";
+import { cacheCatalogo } from "../src/lib/cache";
 import { produtoRepository } from "../src/repositories";
 import { produtoService } from "../src/services/produto.service";
 
@@ -112,6 +113,7 @@ describe("Integração de recomendações (Backend <-> Módulo de IA)", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    cacheCatalogo.limpar();
 
     (
       produtoRepository.catalogoParaRecomendacao as jest.Mock

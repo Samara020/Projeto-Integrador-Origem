@@ -1,5 +1,6 @@
 ﻿import { ErroApp } from "../middleware/error";
 import { opcaoPorId } from "../lib/frete";
+import { invalidarCacheProdutos } from "../lib/cache";
 import {
   carrinhoRepository,
   pedidoRepository,
@@ -77,6 +78,8 @@ export const pedidoService = {
       itens,
       valorFrete: opcaoEnvio.valor,
     });
+
+    invalidarCacheProdutos();
 
     return {
       pedidoId: pedido.id,
@@ -211,11 +214,17 @@ export const pedidoService = {
       throw new ErroApp(400, "Informe o codigo de rastreio para marcar como enviado.");
     }
 
-    return pedidoRepository.atualizarStatus(pedido.id, {
+    const atualizado = await pedidoRepository.atualizarStatus(pedido.id, {
       status: dados.statusProducao,
       codigoRastreio: dados.codigoRastreio ?? null,
       lojaId: loja!.id,
     });
+
+    if (dados.statusProducao === "CANCELADO") {
+      invalidarCacheProdutos();
+    }
+
+    return atualizado;
   },
 
   async listarNotificacoes(usuarioId: string, pedidoId?: string) {

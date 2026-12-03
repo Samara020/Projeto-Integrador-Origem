@@ -3,7 +3,8 @@ import { produtoService } from "../services/produto.service";
 
 export class ProdutosController {
   async listar(req: Request, res: Response) {
-    const resultado = await produtoService.listar(req.query);
+    const { dados: resultado, cacheStatus } = await produtoService.listarComCache(req.query);
+    res.setHeader("X-Cache", cacheStatus);
     return res.json({
       total: resultado.total,
       pagina: resultado.pagina,
@@ -13,7 +14,8 @@ export class ProdutosController {
   }
 
   async buscarPorId(req: Request, res: Response) {
-    const resultado = await produtoService.buscarPublico(req.params.id);
+    const { dados: resultado, cacheStatus } = await produtoService.buscarPublicoComCache(req.params.id);
+    res.setHeader("X-Cache", cacheStatus);
     return res.json(resultado);
   }
 

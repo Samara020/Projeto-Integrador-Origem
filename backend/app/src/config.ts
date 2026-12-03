@@ -36,3 +36,17 @@ export const FILA_PEDIDOS_BACKOFF_TETO_MS = inteiroPositivo(
   process.env.FILA_PEDIDOS_BACKOFF_TETO_MS,
   60000
 );
+
+export const CACHE_HABILITADO = process.env.CACHE_HABILITADO !== "false";
+export const CACHE_TTL_PRODUTOS_MS = inteiroPositivo(
+  process.env.CACHE_TTL_PRODUTOS_MS,
+  60000
+);
+export const CACHE_TTL_META_MS = inteiroPositivo(
+  process.env.CACHE_TTL_META_MS,
+  300000
+);
+export const CACHE_MAX_ENTRADAS = inteiroPositivo(
+  process.env.CACHE_MAX_ENTRADAS,
+  500
+);
