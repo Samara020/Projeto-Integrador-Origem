@@ -123,6 +123,10 @@ describe("TC24 · RBAC e endpoints administrativos (backend real)", () => {
     );
     expect(ok.status).toBe(200);
 
+    // Após trocar a senha, o token anterior (sv antigo) deve ser rejeitado com 401.
+    const sessaoAntiga = await get("/painel/admin/perfil", { token: adminToken });
+    expect(sessaoAntiga.status).toBe(401);
+
     const loginAntigo = await post("/auth/login", { email: adminEmail, senha: adminSenha });
     const loginNovo = await post<{ token: string }>("/auth/login", {
       email: adminEmail,
@@ -131,6 +135,9 @@ describe("TC24 · RBAC e endpoints administrativos (backend real)", () => {
     expect(loginAntigo.status).toBe(401);
     expect(loginNovo.status).toBe(200);
     expect(loginNovo.corpo.token).toBeTruthy();
+
+    adminToken = loginNovo.corpo.token;
+    adminSenha = "NovaSenha123";
   });
 
   test("GET /painel/admin/painel/metricas retorna totais reais positivos", async () => {
