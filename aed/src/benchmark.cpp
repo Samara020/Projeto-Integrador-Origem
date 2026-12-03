@@ -9,8 +9,11 @@
 
 #include "ArvoreBinariaBusca.hpp"
 #include "BuscaBinaria.hpp"
+#include "BuscaSequencial.hpp"
 #include "Fila.hpp"
+#include "FilaCircular.hpp"
 #include "ListaEncadeada.hpp"
+#include "Ordenacao.hpp"
 #include "Pilha.hpp"
 #include "TabelaHash.hpp"
 
@@ -257,6 +260,49 @@ int main() {
         imprimirResumo("Fila enfileira/remove", fila);
         imprimirResumo("Pilha empilha/desempilha", pilha);
     }
+
+    std::cout << "\n--- Benchmark comparativo de ordenacao e busca sequencial vs binaria ---\n";
+    const std::vector<int> volumesOrdenacao = {100, 1000, 5000};
+    for (const int n : volumesOrdenacao) {
+        std::vector<int> base;
+        base.reserve(static_cast<size_t>(n));
+        for (int i = 0; i < n; ++i) base.push_back(i);
+        std::mt19937 rng(4242 + static_cast<unsigned int>(n));
+        std::shuffle(base.begin(), base.end(), rng);
+
+        auto vIns = base, vSel = base, vMer = base, vQui = base;
+        EstatisticasOrdenacao stIns{}, stSel{}, stMer{}, stQui{};
+        const double tIns = medir([&] { stIns = insertionSort(vIns); });
+        const double tSel = medir([&] { stSel = selectionSort(vSel); });
+        const double tMer = medir([&] { stMer = mergeSort(vMer); });
+        const double tQui = medir([&] { stQui = quickSort(vQui); });
+
+        const auto rSeq = buscaSequencial(vMer, n - 1);
+        const auto rBin = buscaBinaria(vMer, n - 1);
+        checksumBenchmark += static_cast<size_t>(rSeq.index + rBin.index);
+
+        std::cout << "\nN = " << n << " (ordenacao de vetor embaralhado):\n"
+                  << "  Insertion Sort: " << std::fixed << std::setprecision(3) << tIns
+                  << " ms | comp=" << stIns.comparacoes << " trocas=" << stIns.trocas << "\n"
+                  << "  Selection Sort: " << tSel
+                  << " ms | comp=" << stSel.comparacoes << " trocas=" << stSel.trocas << "\n"
+                  << "  Merge Sort:     " << tMer
+                  << " ms | comp=" << stMer.comparacoes << " trocas=" << stMer.trocas << "\n"
+                  << "  Quick Sort:     " << tQui
+                  << " ms | comp=" << stQui.comparacoes << " trocas=" << stQui.trocas << "\n"
+                  << "  Busca pior caso (alvo=" << (n - 1) << "): Sequencial=" << rSeq.comparacoes
+                  << " comp vs Binaria=" << rBin.comparacoes << " comp\n";
+    }
+
+    FilaCircular<int> ring(256);
+    const double tRing = medir([&] {
+        for (int i = 0; i < 100000; ++i) {
+            ring.sobrescrever(i);
+        }
+        checksumBenchmark += static_cast<size_t>(ring.ultimo());
+    });
+    std::cout << "\nFilaCircular (100.000 sobrescritas em janela 256): "
+              << std::fixed << std::setprecision(3) << tRing << " ms\n";
 
     std::cout << "\nChecksum: " << checksumBenchmark << '\n';
     return 0;
