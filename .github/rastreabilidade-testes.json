@@ -33,6 +33,10 @@
       "hu": [],
       "origem": "título"
     },
+    "frontend/tests/api/cache-e-assincrono.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação ponta a ponta do cache HTTP (X-Cache MISS/HIT e invalidação após mutações) e do processamento assíncrono de eventos pós-pedido pelo worker."
+    },
     "frontend/tests/api/contrato.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Formato das respostas da API contra docs/ContratoDeAPI.md: modelo de produto, lista paginada e erro."
