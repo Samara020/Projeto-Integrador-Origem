@@ -61,7 +61,7 @@ export const pedidoService = {
       logradouro: `${e.rua}, ${e.numero} - CEP ${e.cep}`,
       bairro: e.bairro ?? "Nao informado",
       cidade: e.cidade ?? "Nao informada",
-      cpf: e.cpf ?? "00000000000",
+      cpf: e.cpf?.replace(/\D/g, "") ?? "00000000000",
     };
 
     const itens = carrinho.itens.map((item: any) => ({

@@ -1,3 +1,4 @@
+import type { Prisma, Usuario } from "@prisma/client";
 import prisma from "../lib/prisma";
 import { Id, toId } from "../lib/ids";
 
@@ -25,6 +26,30 @@ export const usuarioRepository = {
         usuarioTipo: dados.papel,
         telefone: dados.telefone ?? null,
       },
+    });
+  },
+
+  criarEmTransacao<T>(
+    dados: {
+      nome: string;
+      email: string;
+      senha: string;
+      papel: string;
+      telefone?: string | null;
+    },
+    aposCriar: (usuario: Usuario, tx: Prisma.TransactionClient) => Promise<T>
+  ): Promise<T> {
+    return prisma.$transaction(async (tx) => {
+      const usuario = await tx.usuario.create({
+        data: {
+          nome: dados.nome,
+          email: dados.email,
+          senha: dados.senha,
+          usuarioTipo: dados.papel,
+          telefone: dados.telefone ?? null,
+        },
+      });
+      return aposCriar(usuario, tx);
     });
   },
 

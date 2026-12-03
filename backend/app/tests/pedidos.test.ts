@@ -31,6 +31,35 @@ describe("Pedidos - criacao, consulta, validacoes e persistencia", () => {
   afterAll(limparBanco);
 
   describe("Criação de Pedidos (Checkout)", () => {
+    test("checkout aceita CPF formatado e persiste apenas os digitos", async () => {
+      const { comprador, produto } = await cenario();
+      await criarCarrinhoComItem(comprador.id, produto.id, 1);
+      const token = gerarToken(comprador.id, "COMPRADOR");
+
+      const resposta = await request(app)
+        .post("/api/pedidos/checkout")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ enderecoEntrega: { cep: "50000-000", rua: "Rua", numero: "1", cpf: "000.000.000-00" } })
+        .expect(201);
+
+      const pedido = await prisma.pedido.findUniqueOrThrow({
+        where: { id: Number(resposta.body.pedidoId) },
+        include: { enderecoEntrega: true, itens: true, historico: true },
+      });
+      expect(pedido.enderecoEntrega.cpf).toBe("00000000000");
+      expect(pedido.itens).toHaveLength(1);
+      expect(pedido.historico[0].status).toBe("AGUARDANDO_PAGAMENTO");
+      expect((await prisma.estoque.findUniqueOrThrow({ where: { produtoId: produto.id } })).quantidadeDisponivel).toBe(4);
+      expect(await prisma.filaEventoPedido.count({ where: { pedidoId: pedido.id, status: "PENDENTE" } })).toBe(1);
+
+      const consulta = await request(app)
+        .get(`/api/pedidos/${resposta.body.pedidoId}`)
+        .set("Authorization", `Bearer ${token}`)
+        .expect(200);
+      expect(consulta.body.id).toBe(resposta.body.pedidoId);
+      expect(consulta.body.itens[0].produtoId).toBe(String(produto.id));
+    });
+
     test("TC10 · POST /pedidos/checkout cria pedido, itens, historico e baixa estoque no banco", async () => {
       const { comprador, produto } = await cenario();
       await criarCarrinhoComItem(comprador.id, produto.id, 2);

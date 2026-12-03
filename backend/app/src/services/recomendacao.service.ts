@@ -66,9 +66,9 @@ const atributoDoProduto = (
 const paraItemCatalogoIA = (produto: any): ItemCatalogoIA => ({
   product_id: String(produto.id),
   name: produto.nome,
-  category: produto.categoria?.nome ?? null,
-  technique: produto.tecnica ?? null,
-  region: produto.origem ?? null,
+  category: atributoDoProduto(produto, "category"),
+  technique: atributoDoProduto(produto, "technique"),
+  region: atributoDoProduto(produto, "region"),
   available: quantidadeDe(produto) > 0 && !produto.pausado && !produto.excluido,
 });
 
@@ -199,6 +199,95 @@ async function buscarReferencia(
   }
 }
 
+type ProdutoRecomendado = ReturnType<typeof paraProdutoRecomendado>;
+
+/** Mantém os dois nomes de campo do contrato (`recomendados` e `produtosRecomendados`). */
+const montarResposta = (
+  recomendados: ProdutoRecomendado[],
+  fonte: FonteRecomendacao
+) => ({
+  recomendados,
+  produtosRecomendados: recomendados,
+  fonte,
+});
+
+/** Catálogo que pode aparecer em recomendações: aprovado, não pausado e não excluído. */
+const filtrarCatalogoAprovado = (catalogo: any[]) =>
+  catalogo.filter(
+    (p: any) => p.statusValidacao === "APROVADA" && !p.pausado && !p.excluido
+  );
+
+/**
+ * Consulta o módulo de IA. Devolve `null` quando o módulo falha,
+ * para o chamador cair no baseline local.
+ */
+async function recomendarComIA(params: {
+  catalogoAprovado: any[];
+  porId: Map<string, any>;
+  produtoReferencia: any | null;
+  categoria?: string;
+  tecnica?: string;
+  regiao?: string;
+  limite: number;
+}): Promise<ProdutoRecomendado[] | null> {
+  const {
+    catalogoAprovado,
+    porId,
+    produtoReferencia,
+    categoria,
+    tecnica,
+    regiao,
+    limite,
+  } = params;
+  const referenciaId = produtoReferencia
+    ? String(produtoReferencia.id)
+    : undefined;
+
+  const itensCatalogoIA: ItemCatalogoIA[] =
+    catalogoAprovado.map(paraItemCatalogoIA);
+
+  // A referência fora do catálogo aprovado vai como indisponível: serve de
+  // contexto para a IA, mas não pode ser recomendada.
+  if (produtoReferencia && !porId.has(referenciaId!)) {
+    itensCatalogoIA.push({
+      ...paraItemCatalogoIA(produtoReferencia),
+      available: false,
+    });
+  }
+
+  const sugestoesIA = await solicitarRecomendacoesIA({
+    ...(referenciaId ? { product_id: referenciaId } : {}),
+    ...(categoria ? { category: categoria } : {}),
+    ...(tecnica ? { technique: tecnica } : {}),
+    ...(regiao ? { region: regiao } : {}),
+    limit: limite,
+    catalog: itensCatalogoIA,
+  });
+
+  if (sugestoesIA === null) return null;
+
+  const vistos = new Set<string>();
+  const recomendados: ProdutoRecomendado[] = [];
+
+  for (const item of sugestoesIA) {
+    if (vistos.has(item.product_id)) continue;
+    if (item.product_id === referenciaId) continue;
+
+    const produto = porId.get(item.product_id);
+    if (!produto || quantidadeDe(produto) <= 0) continue;
+
+    vistos.add(item.product_id);
+    recomendados.push(
+      paraProdutoRecomendado(produto, {
+        motivo: item.reason,
+        score: item.score,
+      })
+    );
+  }
+
+  return recomendados.slice(0, limite);
+}
+
 export const recomendacaoService = {
   async recomendar(entrada: string | FiltrosRecomendacao = {}) {
     const filtros: FiltrosRecomendacao =
@@ -210,22 +299,14 @@ export const recomendacaoService = {
     const regiao = normalizarTexto(filtros.regiao);
     const limite = normalizarLimite(filtros.limite);
 
-    // Consulta direta ao PostgreSQL (otimizada sem JOIN em avaliacoes e filtrada por
-    // statusValidacao='APROVADA' no SQL) para refletir em tempo real qualquer alteração
+    // Consulta direta ao PostgreSQL para refletir em tempo real qualquer alteração
     // de elegibilidade, pausa ou estoque (Card 19 · TP09).
-    const catalogoBruto = await produtoRepository.catalogoParaRecomendacao();
-
-    const catalogoAprovado = catalogoBruto.filter(
-      (p: any) =>
-        p.statusValidacao === "APROVADA" &&
-        !p.pausado &&
-        !p.excluido
+    const catalogoAprovado = filtrarCatalogoAprovado(
+      await produtoRepository.catalogoParaRecomendacao()
     );
-
     const porId = new Map<string, any>(
       catalogoAprovado.map((p: any) => [String(p.id), p])
     );
-
     const catalogoDisponivel = catalogoAprovado.filter(
       (p: any) => quantidadeDe(p) > 0
     );
@@ -234,91 +315,36 @@ export const recomendacaoService = {
 
     if (produtoId) {
       produtoReferencia = await buscarReferencia(produtoId, porId);
-
-      if (!produtoReferencia) {
-        return {
-          recomendados: [],
-          produtosRecomendados: [],
-          fonte: "baseline" as FonteRecomendacao,
-        };
-      }
+      if (!produtoReferencia) return montarResposta([], "baseline");
     }
 
+    // Sem nenhum filtro: devolve os primeiros produtos disponíveis como destaque.
     if (!produtoId && !categoria && !tecnica && !regiao) {
       const destaques = catalogoDisponivel
         .slice(0, limite)
         .map((p: any) => paraProdutoRecomendado(p));
-
-      return {
-        recomendados: destaques,
-        produtosRecomendados: destaques,
-        fonte: "baseline" as FonteRecomendacao,
-      };
+      return montarResposta(destaques, "baseline");
     }
 
+    if (moduloIaConfigurado()) {
+      const recomendadosIA = await recomendarComIA({
+        catalogoAprovado,
+        porId,
+        produtoReferencia,
+        categoria,
+        tecnica,
+        regiao,
+        limite,
+      });
+      if (recomendadosIA !== null) return montarResposta(recomendadosIA, "ia");
+    }
+
+    // Filtros explícitos têm prioridade sobre os atributos do produto de referência.
     const contexto: ContextoRecomendacao = {
       category: categoria ?? produtoReferencia?.categoria?.nome ?? undefined,
       technique: tecnica ?? produtoReferencia?.tecnica ?? undefined,
       region: regiao ?? produtoReferencia?.origem ?? undefined,
     };
-
-    if (moduloIaConfigurado()) {
-      const itensCatalogoIA: ItemCatalogoIA[] =
-        catalogoAprovado.map(paraItemCatalogoIA);
-
-      if (produtoReferencia && !porId.has(String(produtoReferencia.id))) {
-        itensCatalogoIA.push({
-          ...paraItemCatalogoIA(produtoReferencia),
-          available: false,
-        });
-      }
-
-      const sugestoesIA = await solicitarRecomendacoesIA({
-        ...(produtoReferencia
-          ? { product_id: String(produtoReferencia.id) }
-          : {}),
-        ...(categoria ? { category: categoria } : {}),
-        ...(tecnica ? { technique: tecnica } : {}),
-        ...(regiao ? { region: regiao } : {}),
-        limit: limite,
-        catalog: itensCatalogoIA,
-      });
-
-      if (sugestoesIA !== null) {
-        const vistos = new Set<string>();
-
-        const recomendados = sugestoesIA
-          .map((item) => {
-            if (vistos.has(item.product_id)) return null;
-
-            if (
-              produtoReferencia &&
-              item.product_id === String(produtoReferencia.id)
-            ) {
-              return null;
-            }
-
-            const produto = porId.get(item.product_id);
-
-            if (!produto || quantidadeDe(produto) <= 0) return null;
-
-            vistos.add(item.product_id);
-
-            return paraProdutoRecomendado(produto, {
-              motivo: item.reason,
-              score: item.score,
-            });
-          })
-          .filter((item): item is NonNullable<typeof item> => item !== null)
-          .slice(0, limite);
-
-        return {
-          recomendados,
-          produtosRecomendados: recomendados,
-          fonte: "ia" as FonteRecomendacao,
-        };
-      }
-    }
 
     const recomendados = recomendarBaseline(
       catalogoDisponivel,
@@ -327,10 +353,6 @@ export const recomendacaoService = {
       limite
     );
 
-    return {
-      recomendados,
-      produtosRecomendados: recomendados,
-      fonte: "baseline" as FonteRecomendacao,
-    };
+    return montarResposta(recomendados, "baseline");
   },
 };

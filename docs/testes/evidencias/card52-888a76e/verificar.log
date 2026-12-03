@@ -1,0 +1,25 @@
+psql:docs/testes/evidencias/card52-888a76e/simulacao-verificar.sql:16: NOTICE:  PASS fixtures, sessão, token, relacionamentos, fila e checks preservados
+DO
+ contype | count
+---------+-------
+ c       |    28
+ f       |    25
+ p       |    23
+ u       |     6
+(4 linhas)
+
+ tablename |             indexname             |                                                                                   indexdef
+-----------+-----------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ avaliacao | idx_avaliacao_fila_moderacao_data | CREATE INDEX idx_avaliacao_fila_moderacao_data ON public.avaliacao USING btree (data_avaliacao DESC) WHERE ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+ produto   | idx_produto_pendente_validacao    | CREATE INDEX idx_produto_pendente_validacao ON public.produto USING btree (id_produto) WHERE (((status_validacao)::text = 'PENDENTE'::text) AND (NOT excluido))
+ pagamento | uq_pagamento_chave_idempotencia   | CREATE UNIQUE INDEX uq_pagamento_chave_idempotencia ON public.pagamento USING btree (chave_idempotencia)
+(3 linhas)
+
+BEGIN
+INSERT 0 1
+INSERT 0 1
+psql:docs/testes/evidencias/card52-888a76e/simulacao-verificar.sql:41: NOTICE:  PASS evento duplicado: 23505
+psql:docs/testes/evidencias/card52-888a76e/simulacao-verificar.sql:41: NOTICE:  PASS FK notificação: 23503
+psql:docs/testes/evidencias/card52-888a76e/simulacao-verificar.sql:41: NOTICE:  PASS criação e JOIN de evento/notificação
+DO
+ROLLBACK

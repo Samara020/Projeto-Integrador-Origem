@@ -723,7 +723,8 @@ https://projeto-integrador-origem.vercel.app/
 
 ## Screencast 
 
-https://youtu.be/3yaYGo2tlas
+- Entrega 1: https://youtu.be/3yaYGo2tlas
+- Entrega 2: https://youtu.be/KNNIzUdmn-U
 
 ## Equipe
 

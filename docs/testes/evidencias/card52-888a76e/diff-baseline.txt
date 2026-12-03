@@ -1,0 +1,18 @@
+
+## Tabelas somente na release bootstrap (0)
+
+## Tabelas somente no inventário de produção (0)
+
+## Colunas somente na release bootstrap (0)
+
+## Colunas somente no inventário de produção (0)
+
+## Colunas comuns com tipo básico ou nulidade diferentes (0)
+
+## Constraints somente na release bootstrap (0)
+
+## Constraints somente no inventário de produção (0)
+
+## Constraints comuns com tipos diferentes (0)
+
+NOTA: nomes e tipos não comprovam definição, validação ou equivalência.

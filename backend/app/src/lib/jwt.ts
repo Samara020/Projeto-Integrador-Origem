@@ -13,10 +13,11 @@ export const gerarToken = (payload: { id: string; email?: string; papel: string;
     typeof payload.sv === "number" && Number.isInteger(payload.sv) && payload.sv >= 1
       ? payload.sv
       : 1;
+  const expiracao = process.env.JWT_EXPIRES_IN?.trim() || "7d";
   return sign(
     { ...payload, sv },
     Buffer.from(SEGREDO),
-    { expiresIn: process.env.JWT_EXPIRES_IN ?? "7d" } as Parameters<typeof sign>[2]
+    { expiresIn: expiracao } as Parameters<typeof sign>[2]
   );
 };
 

@@ -66,6 +66,10 @@ describe("Versão de sessão (sv) e remoção da exceção para tokens legados",
   test("TC15 · sessaoUsuarioInvalidada invalida token antigo (sv=1) no mesmo segundo da redefinição e aceita novo login (sv=2)", async () => {
     const mesmoSegundo = Math.floor(Date.now() / 1000);
 
+    // A checagem das tabelas consulta o catálogo do banco antes de qualquer escrita.
+    queryRawMock.mockResolvedValueOnce([
+      { tokens_existe: true, sessoes_existe: true, coluna_versao_existe: true },
+    ]);
     await invalidarSessoesUsuario("42");
 
     queryRawMock.mockResolvedValueOnce([{ invalidado_ate: mesmoSegundo, versao_sessao: 2 }]);

@@ -1,0 +1,110 @@
+{
+  "projeto": "Origem",
+  "schema": "public",
+  "coleta": "2026-12-02, SQL Editor Supabase, SELECT somente de metadados",
+  "legenda": "! significa NOT NULL; p, f, u, c correspondem a PK, FK, UNIQUE e CHECK",
+  "totalTabelas": 20,
+  "totalRestricoes": 57,
+  "tabelas": [
+    {
+      "tabela": "avaliacao",
+      "colunas": "id_avaliacao:int4!, nota:int2!, comentario:text, data_avaliacao:timestamp!, fk_usuario_id_usuario:int4!, fk_produto_id_produto:int4!, status:varchar!, motivo:varchar, sinalizada_em:timestamp, moderada_em:timestamp",
+      "restricoes": "ck_avaliacao_nota:c, fk_avaliacao_produto:f, fk_avaliacao_usuario:f, pk_avaliacao:p"
+    },
+    {
+      "tabela": "carrinho",
+      "colunas": "id_carrinho:int4!, status:varchar!, data_criacao:timestamp!, fk_usuario_id_usuario:int4!",
+      "restricoes": "fk_carrinho_usuario:f, pk_carrinho:p, uq_carrinho_usuario:u"
+    },
+    {
+      "tabela": "categoria",
+      "colunas": "id_categoria:int4!, nome:varchar!, descricao:text",
+      "restricoes": "pk_categoria:p"
+    },
+    {
+      "tabela": "endereco_de_entrega",
+      "colunas": "id_endereco:int4!, logradouro:varchar!, bairro:varchar!, cidade:varchar!, cpf:bpchar!",
+      "restricoes": "endereco_de_entrega_cpf_check:c, pk_endereco_de_entrega:p"
+    },
+    {
+      "tabela": "estoque",
+      "colunas": "id_estoque:int4!, quantidade_disponivel:int4!, ponto_reposicao:int4!, fk_produto_id_produto:int4!",
+      "restricoes": "ck_estoque_quantidade:c, ck_estoque_reposicao:c, fk_estoque_produto:f, pk_estoque:p, uq_estoque_produto:u"
+    },
+    {
+      "tabela": "historico_pedido",
+      "colunas": "id_historico:int4!, status:varchar!, observacao:text, data:timestamp!, fk_pedido_id_pedidos:int4!",
+      "restricoes": "fk_historico_pedido:f, pk_historico_pedido:p"
+    },
+    {
+      "tabela": "imagem",
+      "colunas": "id_imagem:int4!, url:text!, fk_produto_id_produto:int4!",
+      "restricoes": "fk_imagem_produto:f, pk_imagem:p"
+    },
+    {
+      "tabela": "item_carrinho",
+      "colunas": "numero_item:int4!, quantidade:int4!, preco_unitario:numeric!, fk_produto_id_produto:int4!, fk_carrinho_id_carrinho:int4!",
+      "restricoes": "ck_item_carrinho_preco:c, ck_item_carrinho_quantidade:c, fk_item_carrinho_carrinho:f, fk_item_carrinho_produto:f, pk_item_carrinho:p"
+    },
+    {
+      "tabela": "item_pedido",
+      "colunas": "numero_item:int4!, preco_unitario:numeric!, subtotal:numeric!, quantidade:int4!, fk_pedido_id_pedidos:int4!, fk_produto_id_produto:int4!",
+      "restricoes": "ck_item_pedido_preco:c, ck_item_pedido_quantidade:c, ck_item_pedido_subtotal:c, fk_item_pedido_pedido:f, fk_item_pedido_produto:f, pk_item_pedido:p"
+    },
+    {
+      "tabela": "loja",
+      "colunas": "id_loja:int4!, nome:varchar!, descricao:text, fk_usuario_id_usuario:int4!, regiao:varchar, foto:text, foto_capa:text, redes_sociais:varchar, tecnicas:jsonb!, certificacoes:jsonb!, dados_bancarios:varchar, configuracao_envio:jsonb",
+      "restricoes": "fk_loja_usuario:f, pk_loja:p"
+    },
+    {
+      "tabela": "pagamento",
+      "colunas": "id_pagamento:int4!, data:timestamp!, valor:numeric!, status:varchar!, forma_pagamento:varchar!, fk_pedido_id_pedidos:int4!",
+      "restricoes": "ck_pagamento_valor:c, fk_pagamento_pedido:f, pk_pagamento:p"
+    },
+    {
+      "tabela": "pedido",
+      "colunas": "id_pedidos:int4!, data:timestamp!, status:varchar!, fk_usuario_id_usuario:int4!, fk_endereco_de_entrega_id_endereco:int4!, valor_frete:numeric!",
+      "restricoes": "fk_pedido_endereco:f, fk_pedido_usuario:f, pk_pedido:p"
+    },
+    {
+      "tabela": "personalizacao",
+      "colunas": "id_personalizacao:int4!, fk_usuario_id_usuario:int4!, fk_produto_id_produto:int4!, cor:varchar, tamanho:varchar, inscricao:varchar, detalhes:text, mensagem:text!, status:varchar!, prazo_adicional_dias:int4!, preco_adicional:numeric!, criado_em:timestamp!",
+      "restricoes": "fk_personalizacao_produto:f, fk_personalizacao_usuario:f, pk_personalizacao:p"
+    },
+    {
+      "tabela": "produto",
+      "colunas": "id_produto:int4!, nome:varchar!, descricao:text, tecnica:varchar!, preco:numeric!, origem:varchar!, modalidade_producao:varchar!, peca_unica:bool!, fk_loja_id_loja:int4!, fk_categoria_id_categoria:int4!, pausado:bool!, excluido:bool!, status_validacao:varchar!, selo_ativo:bool!, justificativa_validacao:text, enviado_em:timestamp, decidido_em:timestamp, decidido_por_id:int4, sku:text, material:text, dimensoes:text, peso:numeric!, certificado:text, informacoes_origem:text, prazo_producao_dias:int4, capacidade_producao:int4",
+      "restricoes": "ck_produto_preco:c, fk_produto_categoria:f, fk_produto_loja:f, pk_produto:p, produto_decidido_por_id_fkey:f"
+    },
+    {
+      "tabela": "recuperacao_senha",
+      "colunas": "id_recuperacao:int4!, fk_usuario_id_usuario:int4!, token_hash:bpchar!, expira_em:timestamp!, usado_em:timestamp, criado_em:timestamp!",
+      "restricoes": "fk_recuperacao_usuario:f, pk_recuperacao_senha:p, uq_recuperacao_token:u"
+    },
+    {
+      "tabela": "sessoes_invalidadas_usuario",
+      "colunas": "usuario_id:varchar!, invalidado_ate:int8!, versao_sessao:int4!",
+      "restricoes": "sessoes_invalidadas_usuario_pkey:p"
+    },
+    {
+      "tabela": "ticket",
+      "colunas": "id_ticket:int4!, fk_usuario_id_usuario:int4!, assunto:varchar!, status:varchar!, prioridade:varchar!, categoria:varchar, criado_em:timestamp!, atualizado_em:timestamp!",
+      "restricoes": "fk_ticket_usuario:f, pk_ticket:p"
+    },
+    {
+      "tabela": "ticket_mensagem",
+      "colunas": "id_mensagem:int4!, fk_ticket_id_ticket:int4!, autor:varchar!, texto:text!, categoria:varchar, sugestoes:jsonb!, criado_em:timestamp!",
+      "restricoes": "fk_ticket_mensagem_ticket:f, pk_ticket_mensagem:p"
+    },
+    {
+      "tabela": "tokens_revogados",
+      "colunas": "token_hash:varchar!, expira_em:int8!",
+      "restricoes": "tokens_revogados_pkey:p"
+    },
+    {
+      "tabela": "usuario",
+      "colunas": "id_usuario:int4!, nome:varchar!, email:varchar!, senha:varchar!, telefone:varchar, usuario_tipo:varchar!, funcao:varchar",
+      "restricoes": "pk_usuario:p, uq_usuario_email:u"
+    }
+  ]
+}

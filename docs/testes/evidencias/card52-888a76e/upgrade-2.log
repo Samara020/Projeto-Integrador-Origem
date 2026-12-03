@@ -1,0 +1,35 @@
+BEGIN
+psql:docs/testes/evidencias/card52-888a76e/simulacao-incremento-08.sql:5: NOTICE:  column "chave_idempotencia" of relation "pagamento" already exists, skipping
+psql:docs/testes/evidencias/card52-888a76e/simulacao-incremento-08.sql:5: NOTICE:  column "motivo" of relation "pagamento" already exists, skipping
+ALTER TABLE
+psql:docs/testes/evidencias/card52-888a76e/simulacao-incremento-08.sql:7: NOTICE:  relation "uq_pagamento_chave_idempotencia" already exists, skipping
+CREATE INDEX
+psql:docs/testes/evidencias/card52-888a76e/simulacao-incremento-08.sql:13: NOTICE:  relation "tentativa_login" already exists, skipping
+CREATE TABLE
+COMMIT
+BEGIN
+DO
+COMMIT
+psql:database/sql/12_indices_desempenho_consultas.sql:12: NOTICE:  relation "idx_avaliacao_fila_moderacao_data" already exists, skipping
+CREATE INDEX
+psql:database/sql/12_indices_desempenho_consultas.sql:19: NOTICE:  relation "idx_produto_pendente_validacao" already exists, skipping
+CREATE INDEX
+psql:database/sql/13_fila_eventos_pedido.sql:40: NOTICE:  relation "fila_evento_pedido" already exists, skipping
+CREATE TABLE
+psql:database/sql/13_fila_eventos_pedido.sql:43: NOTICE:  relation "idx_fila_evento_pedido_pedido" already exists, skipping
+CREATE INDEX
+psql:database/sql/13_fila_eventos_pedido.sql:46: NOTICE:  relation "idx_fila_evento_pedido_pendentes" already exists, skipping
+CREATE INDEX
+psql:database/sql/13_fila_eventos_pedido.sql:50: NOTICE:  relation "idx_fila_evento_pedido_lock" already exists, skipping
+CREATE INDEX
+psql:database/sql/13_fila_eventos_pedido.sql:81: NOTICE:  relation "notificacao_pedido" already exists, skipping
+CREATE TABLE
+psql:database/sql/13_fila_eventos_pedido.sql:87: NOTICE:  column "fk_usuario_id_usuario" of relation "notificacao_pedido" already exists, skipping
+psql:database/sql/13_fila_eventos_pedido.sql:87: NOTICE:  column "mensagem" of relation "notificacao_pedido" already exists, skipping
+psql:database/sql/13_fila_eventos_pedido.sql:87: NOTICE:  column "lida" of relation "notificacao_pedido" already exists, skipping
+ALTER TABLE
+DO
+psql:database/sql/13_fila_eventos_pedido.sql:147: NOTICE:  relation "idx_notificacao_pedido_pedido" already exists, skipping
+CREATE INDEX
+psql:database/sql/13_fila_eventos_pedido.sql:150: NOTICE:  relation "idx_notificacao_pedido_usuario" already exists, skipping
+CREATE INDEX
