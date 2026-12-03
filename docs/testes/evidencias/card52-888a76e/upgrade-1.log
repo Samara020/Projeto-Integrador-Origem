@@ -1,0 +1,22 @@
+BEGIN
+ALTER TABLE
+CREATE INDEX
+CREATE TABLE
+COMMIT
+BEGIN
+DO
+COMMIT
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+psql:database/sql/13_fila_eventos_pedido.sql:87: NOTICE:  column "fk_usuario_id_usuario" of relation "notificacao_pedido" already exists, skipping
+psql:database/sql/13_fila_eventos_pedido.sql:87: NOTICE:  column "mensagem" of relation "notificacao_pedido" already exists, skipping
+psql:database/sql/13_fila_eventos_pedido.sql:87: NOTICE:  column "lida" of relation "notificacao_pedido" already exists, skipping
+ALTER TABLE
+DO
+CREATE INDEX
+CREATE INDEX

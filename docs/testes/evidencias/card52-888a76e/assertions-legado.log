@@ -1,0 +1,14 @@
+ registro_anterior_preservado
+------------------------------
+ t
+(1 linha)
+
+    to_regclass     |    to_regclass
+--------------------+--------------------
+ fila_evento_pedido | notificacao_pedido
+(1 linha)
+
+ constraints_nao_validadas
+---------------------------
+                         0
+(1 linha)
