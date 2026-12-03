@@ -339,6 +339,16 @@
       ],
       "origem": "título"
     },
+    "backend/app/tests/sessao-invalidada.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [
+        "TC11"
+      ],
+      "hu": [
+        "HU-01"
+      ],
+      "origem": "título"
+    },
     "backend/app/tests/bloqueios-contrato.test.ts": {
       "tipo": "requisito",
       "casos": [
