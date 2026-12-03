@@ -217,6 +217,10 @@
       ],
       "origem": "título"
     },
+    "frontend/tests/unit/monitoramento-rede.test.tsx": {
+      "tipo": "detalhe técnico",
+      "motivo": "Renderização do painel administrativo de telemetria: apresentação de métricas reais, estado de serviços, filas, recursos do sistema e alertas de degradação."
+    },
     "frontend/tests/unit/nova-peca-artesao.test.tsx": {
       "tipo": "requisito",
       "casos": [],
@@ -314,6 +318,10 @@
     "backend/app/tests/aed-estruturas.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Estruturas de dados da disciplina de estruturas de dados, sem história no backlog."
+    },
+    "backend/app/tests/aed-cli-adapter.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Integração do backend com o motor AED oficial em C++ por processo JSON Lines, incluindo persistência de estado, respostas e falha quando o executável está ausente."
     },
     "backend/app/tests/artesaos.test.ts": {
       "tipo": "requisito",
@@ -418,6 +426,10 @@
         "HU-24"
       ],
       "origem": "título"
+    },
+    "backend/app/tests/monitoramento.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação de consistência dos resultados de benchmark HTTP registrados no serviço de telemetria."
     },
     "backend/app/tests/openapi.unit.test.ts": {
       "tipo": "detalhe técnico",
