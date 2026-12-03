@@ -18,6 +18,20 @@ API REST do marketplace de artesanato do Projeto Origem. Construída com Node.js
 | Validação | Zod |
 | Testes | Jest + Supertest |
 
+## Documentação da API
+
+Com o backend em execução, acesse:
+
+- Swagger UI: `http://localhost:4000/docs`
+- OpenAPI 3.1 JSON: `http://localhost:4000/openapi.json`
+
+O documento cobre as rotas canônicas e os aliases legados do Express, com
+autenticação Bearer, papéis, parâmetros, schemas, exemplos e respostas de erro.
+As rotas também estão disponíveis sob `/api`. A API C# de demonstração é
+independente e não faz parte deste documento. Consulte
+[`docs/ContratoDeAPI.md`](../../docs/ContratoDeAPI.md) para convenções e
+divergências funcionais conhecidas.
+
 ---
 
 ## Variáveis de ambiente

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { z } from "zod";
 import prisma from "../lib/prisma";
 import { ErroApp } from "../middleware/error";
+import { schemaCompraDemo } from "../schemas/api.schemas";
 
 const router = Router();
 
@@ -18,14 +18,7 @@ router.get("/estoque", (_req, res) => {
 });
 
 router.post("/compras", async (req, res, next) => {
-  const { tentativaId, usuario, produtoId, quantidade } = z
-    .object({
-      tentativaId: z.string(),
-      usuario: z.string(),
-      produtoId: z.string(),
-      quantidade: z.number().int().positive(),
-    })
-    .parse(req.body);
+  const { tentativaId, usuario, produtoId, quantidade } = schemaCompraDemo.parse(req.body);
 
   if (produtoId !== "prd_201") {
     throw new ErroApp(400, "Produto invalido para demonstracao.");

@@ -143,7 +143,7 @@ export async function invalidarSessoesUsuario(usuarioId: string): Promise<void> 
 
 export async function sessaoUsuarioInvalidada(
   usuarioId: string,
-  emitidoEm?: number,
+  _emitidoEm?: number,
   sv?: number
 ): Promise<boolean> {
   await garantirTabelas();
@@ -151,21 +151,20 @@ export async function sessaoUsuarioInvalidada(
     `SELECT invalidado_ate, versao_sessao FROM sessoes_invalidadas_usuario WHERE usuario_id = $1 LIMIT 1`,
     String(usuarioId)
   );
+  // Usuário que nunca teve sessão invalidada: qualquer token válido continua aceito.
   if (!registros || registros.length === 0) return false;
-  const limite = Number(registros[0].invalidado_ate);
   const versaoAtual = Number(registros[0].versao_sessao) || 1;
 
-  // 1. Tokens com claim de versão monotônica (sv):
-  // Exige correspondência estrita (sv === versaoAtual).
-  // Rejeita sv anterior (sv < versaoAtual) ou sv divergente/forjado (sv > versaoAtual).
+  // 1. Tokens com versão de sessão (sv): só a versão atual é aceita.
+  // Rejeita sv anterior (sessão antiga) e sv maior (valor forjado ou divergente).
   if (typeof sv === "number") {
     return sv !== versaoAtual;
   }
 
-  // 2. Política para tokens legados sem sv:
-  // O limite é em segundos. Depois de qualquer bump de versão, um token emitido
-  // exatamente no segundo da invalidação não pode ser tratado como novo.
-  if (emitidoEm === undefined) return true;
-  if (emitidoEm < limite) return true;
-  return emitidoEm === limite && versaoAtual > 1;
+  // 2. Tokens legados, sem sv (emitidos antes da versão de sessão existir):
+  // se o usuário já teve as sessões invalidadas, eles são sempre rejeitados.
+  // Antes a decisão comparava o `iat` com o segundo da invalidação, o que deixava
+  // uma exceção para tokens emitidos naquele mesmo segundo (Card #17). Todo token
+  // emitido hoje carrega sv, então o pior efeito desta regra é pedir login de novo.
+  return true;
 }

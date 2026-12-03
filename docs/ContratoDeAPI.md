@@ -6,6 +6,22 @@ Este documento estabelece o contrato de API RESTful completo para o **Sistema Or
 
 ---
 
+## Especificação executável (Swagger)
+
+Além deste documento, a API **Node.js/Express** publica uma especificação
+OpenAPI 3.1 gerada em tempo de execução a partir das operações descritas em
+[`backend/app/src/openapi.ts`](../backend/app/src/openapi.ts) e dos schemas
+compartilhados em [`backend/app/src/schemas/api.schemas.ts`](../backend/app/src/schemas/api.schemas.ts).
+
+Com o backend em execução:
+
+- Swagger UI: `http://localhost:4000/docs`
+- Documento OpenAPI em JSON: `http://localhost:4000/openapi.json`
+
+As duas rotas também respondem sob o prefixo `/api`.
+
+---
+
 ## 1. Padrões Gerais da API
 
 - **Base URL:** no serviço Express local, as rotas abaixo estão disponíveis na raiz e sob `/api`; no domínio público da Vercel, use o prefixo `/api`, por exemplo `POST /api/pedidos/checkout`. Os exemplos abaixo omitem esse prefixo para facilitar o uso local. O rewrite público encaminha `/api/*` ao backend.

@@ -1,5 +1,10 @@
-import { z } from "zod";
 import { ErroApp } from "../middleware/error";
+import {
+  schemaFrete,
+  schemaOpcaoEnvio,
+  schemaPerfilAdmin,
+  schemaSenhaAdmin,
+} from "../schemas/api.schemas";
 import {
   adminRepository,
   categoriaRepository,
@@ -12,13 +17,6 @@ import { configuracaoPadrao, opcaoPorId } from "../lib/frete";
 
 const pagos = ["PAGO", "EM_PRODUCAO", "PRONTO", "ENVIADO", "ENTREGUE"];
 const somaItens = (itens: { subtotal: unknown }[]) => itens.reduce((s, i) => s + Number(i.subtotal), 0);
-const schemaFrete = z.object({
-  cep: z.string().regex(/^\d{5}-?\d{3}$/, "CEP inválido."),
-  pesoKg: z.number().positive().max(1000),
-  dimensoes: z.object({ altura: z.number().positive(), largura: z.number().positive(), profundidade: z.number().positive() }),
-  opcaoEnvioId: z.string().optional(),
-});
-
 export const painelService = {
   async listarRecomendacoes(filtros: { produtoId?: string }) {
     return (await import("./produto.service")).produtoService.recomendados(filtros.produtoId ?? "");
@@ -65,7 +63,7 @@ export const painelService = {
   },
 
   async alternarOpcaoEnvio(usuarioId: string, dados: { opcaoId: string; ativa: boolean }) {
-    const validado = z.object({ opcaoId: z.string(), ativa: z.boolean() }).parse(dados);
+    const validado = schemaOpcaoEnvio.parse(dados);
     opcaoPorId(validado.opcaoId);
     const loja = await lojaRepository.buscarPorUsuarioId(usuarioId);
     if (!loja) throw new ErroApp(404, "Cadastre o perfil da loja antes de configurar o envio.");
@@ -115,20 +113,13 @@ export const adminService = {
   },
 
   async atualizarPerfilAdmin(usuarioId: string, entrada: unknown) {
-    const dados = z.object({
-      nome: z.string().trim().min(1, "Informe o nome de quem administra.").max(150),
-      funcao: z.string().max(100).optional(), telefone: z.string().max(20).optional(),
-    }).parse(entrada);
+    const dados = schemaPerfilAdmin.parse(entrada);
     await usuarioRepository.atualizarPerfil(usuarioId, dados);
     return { nome: dados.nome, atualizadoEm: new Date().toISOString() };
   },
 
   async alterarSenhaAdmin(usuarioId: string, entrada: unknown) {
-    const dados = z.object({
-      senhaAtual: z.string().min(1, "Informe a senha atual."),
-      novaSenha: z.string().min(8, "Use pelo menos 8 caracteres."),
-      confirmacao: z.string().min(1, "Confirme a nova senha."),
-    }).refine(d => d.novaSenha === d.confirmacao, "As senhas não coincidem.").parse(entrada);
+    const dados = schemaSenhaAdmin.parse(entrada);
     const usuario = await usuarioRepository.buscarPorId(usuarioId);
     if (!usuario || !(await conferirSenha(dados.senhaAtual, usuario.senha))) throw new ErroApp(401, "Senha atual incorreta.");
     await usuarioRepository.atualizarSenha(usuario.id, await protegerSenha(dados.novaSenha));

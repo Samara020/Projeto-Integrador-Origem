@@ -339,6 +339,16 @@
       ],
       "origem": "título"
     },
+    "backend/app/tests/sessao-invalidada.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [
+        "TC11"
+      ],
+      "hu": [
+        "HU-01"
+      ],
+      "origem": "título"
+    },
     "backend/app/tests/bloqueios-contrato.test.ts": {
       "tipo": "requisito",
       "casos": [
@@ -400,6 +410,10 @@
         "HU-24"
       ],
       "origem": "título"
+    },
+    "backend/app/tests/openapi.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação da especificação OpenAPI: cobertura das operações, referências de schemas, exemplos de respostas e publicação da Swagger UI."
     },
     "backend/app/tests/pagamento-auth.unit.test.ts": {
       "tipo": "requisito",

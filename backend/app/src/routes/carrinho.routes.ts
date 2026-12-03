@@ -1,19 +1,11 @@
 import { Router } from "express";
-import { z } from "zod";
 import { autenticar, compradorApenas } from "../middleware/auth";
 import { ErroApp } from "../middleware/error";
 import { CarrinhoController } from "../controllers/carrinho.controller";
+import { schemaAdicionarItem, schemaAtualizarQuantidade } from "../schemas/api.schemas";
 
 const router = Router();
 const controller = new CarrinhoController();
-
-const schemaAdicionarItem = z.object({
-  produtoId: z.string(),
-  quantidade: z.number().int().positive().default(1),
-});
-const schemaAtualizarQuantidade = z.object({
-  quantidade: z.number().int().min(1),
-}).strict();
 
 router.get("/", autenticar, compradorApenas, (req, res, next) =>
   controller.obter(req, res).catch(next)
