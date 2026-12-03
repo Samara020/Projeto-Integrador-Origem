@@ -13,6 +13,8 @@ const PAPEIS_VALIDOS = ["COMPRADOR", "ARTESAO", "ADMINISTRADOR"];
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_TENTATIVAS_LOGIN = Number(process.env.LOGIN_MAX_TENTATIVAS) || 5;
 const BLOQUEIO_LOGIN_MINUTOS = Number(process.env.LOGIN_BLOQUEIO_MINUTOS) || 15;
+const CODIGO_CONVITE_ADMIN = "origem-admin-2026";
+const HASH_BCRYPT = /^\$2[aby]\$\d{2}\$/;
 
 function obterSegredoJwt(): string {
   const segredo = process.env.JWT_SECRET;
@@ -20,6 +22,46 @@ function obterSegredoJwt(): string {
     throw new Error("JWT_SECRET nao definido no .env");
   }
   return segredo;
+}
+
+type UsuarioSessao = {
+  id: string | number | bigint;
+  nome: string;
+  email: string;
+  usuarioTipo: string;
+};
+
+/**
+ * Emite o token de acesso com a versão de sessão atual (`sv`), para que uma
+ * troca de senha posterior invalide este token. Usado no cadastro e no login.
+ */
+async function emitirSessao(usuario: UsuarioSessao) {
+  const sv = await obterVersaoSessaoUsuario(String(usuario.id));
+  const token = gerarToken({
+    id: String(usuario.id),
+    email: usuario.email,
+    papel: usuario.usuarioTipo,
+    sv,
+  });
+
+  return {
+    token,
+    tipo: "Bearer",
+    usuario: {
+      id: usuario.id,
+      nome: usuario.nome,
+      papel: usuario.usuarioTipo,
+    },
+  };
+}
+
+/** Conta a falha e bloqueia o e-mail após o número máximo de tentativas. */
+function registrarFalhaLogin(emailNormalizado: string) {
+  return tentativaLoginRepository.registrarFalha(
+    emailNormalizado,
+    MAX_TENTATIVAS_LOGIN,
+    BLOQUEIO_LOGIN_MINUTOS
+  );
 }
 
 export const authService = {
@@ -55,7 +97,7 @@ export const authService = {
 
     if (dados.papel === "ADMINISTRADOR") {
       const codigo = typeof dados.codigoConvite === "string" ? dados.codigoConvite.trim().toLowerCase() : "";
-      if (!codigo || codigo !== "origem-admin-2026") {
+      if (!codigo || codigo !== CODIGO_CONVITE_ADMIN) {
         throw new ErroApp(403, "Código de convite inválido.");
       }
     }
@@ -69,27 +111,13 @@ export const authService = {
       papel: dados.papel,
     });
 
-    const sv = await obterVersaoSessaoUsuario(String(usuario.id));
-    const token = gerarToken({
-      id: String(usuario.id),
-      email: usuario.email,
-      papel: usuario.usuarioTipo,
-      sv,
-    });
-
     return {
       id: usuario.id,
       nome: usuario.nome,
       email: usuario.email,
       papel: usuario.usuarioTipo,
       criadoEm: new Date().toISOString(),
-      token,
-      tipo: "Bearer",
-      usuario: {
-        id: usuario.id,
-        nome: usuario.nome,
-        papel: usuario.usuarioTipo,
-      },
+      ...(await emitirSessao(usuario)),
     };
   },
 
@@ -115,25 +143,18 @@ export const authService = {
     const usuario = await usuarioRepository.buscarPorEmail(emailNormalizado);
 
     if (!usuario) {
-      await tentativaLoginRepository.registrarFalha(
-        emailNormalizado,
-        MAX_TENTATIVAS_LOGIN,
-        BLOQUEIO_LOGIN_MINUTOS
-      );
+      await registrarFalhaLogin(emailNormalizado);
       throw new ErroApp(401, "E-mail ou senha incorretos.");
     }
 
-    const ehHashBcrypt = /^\$2[aby]\$\d{2}\$/.test(usuario.senha);
+    // Contas antigas ainda podem ter senha em texto puro; elas são migradas para bcrypt abaixo.
+    const ehHashBcrypt = HASH_BCRYPT.test(usuario.senha);
     const senhaValida = ehHashBcrypt
       ? await bcrypt.compare(dados.senha, usuario.senha)
       : dados.senha === usuario.senha;
 
     if (!senhaValida) {
-      await tentativaLoginRepository.registrarFalha(
-        emailNormalizado,
-        MAX_TENTATIVAS_LOGIN,
-        BLOQUEIO_LOGIN_MINUTOS
-      );
+      await registrarFalhaLogin(emailNormalizado);
       throw new ErroApp(401, "E-mail ou senha incorretos.");
     }
 
@@ -144,23 +165,7 @@ export const authService = {
       await usuarioRepository.atualizarSenha(usuario.id, novoHash);
     }
 
-    const sv = await obterVersaoSessaoUsuario(String(usuario.id));
-    const token = gerarToken({
-      id: String(usuario.id),
-      email: usuario.email,
-      papel: usuario.usuarioTipo,
-      sv,
-    });
-
-    return {
-      token,
-      tipo: "Bearer",
-      usuario: {
-        id: usuario.id,
-        nome: usuario.nome,
-        papel: usuario.usuarioTipo,
-      },
-    };
+    return emitirSessao(usuario);
   },
 
   async recuperarSenha(dados: { email: string }) {
