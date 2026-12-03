@@ -3,6 +3,7 @@ import {
   moduloIaConfigurado,
   solicitarRecomendacoesIA,
 } from "../lib/modulo-ia";
+import { cacheCatalogo, PREFIXOS_CACHE, TTL_CACHE } from "../lib/cache";
 import { produtoRepository } from "../repositories";
 
 export type FiltrosRecomendacao = {
@@ -210,7 +211,11 @@ export const recomendacaoService = {
     const regiao = normalizarTexto(filtros.regiao);
     const limite = normalizarLimite(filtros.limite);
 
-    const catalogoBruto = await produtoRepository.catalogoParaRecomendacao();
+    const { valor: catalogoBruto } = await cacheCatalogo.obterOuCarregar(
+      `${PREFIXOS_CACHE.PRODUTOS_RECOMENDACAO}catalogo`,
+      TTL_CACHE.PRODUTOS_MS,
+      () => produtoRepository.catalogoParaRecomendacao()
+    );
 
     const catalogoAprovado = catalogoBruto.filter(
       (p: any) =>

@@ -26,17 +26,26 @@ export class AdminController {
 
 export class CatalogoController {
   async categorias(req: Request, res: Response) {
-    const resultado = await catalogoService.categorias();
-    return res.json(resultado);
+    const { dados, cacheStatus } = await catalogoService.categoriasComCache();
+    res.setHeader("X-Cache", cacheStatus);
+    return res.json(dados);
   }
 
   async tecnicas(req: Request, res: Response) {
-    const resultado = await catalogoService.tecnicas();
-    return res.json(resultado);
+    const { dados, cacheStatus } = await catalogoService.tecnicasComCache();
+    res.setHeader("X-Cache", cacheStatus);
+    return res.json(dados);
   }
 
   async regioes(req: Request, res: Response) {
-    const resultado = await catalogoService.regioes();
-    return res.json(resultado);
+    const { dados, cacheStatus } = await catalogoService.regioesComCache();
+    res.setHeader("X-Cache", cacheStatus);
+    return res.json(dados);
+  }
+
+  async indicadores(_req: Request, res: Response) {
+    const { dados, cacheStatus } = await catalogoService.indicadoresComCache();
+    res.setHeader("X-Cache", cacheStatus);
+    return res.json(dados);
   }
 }

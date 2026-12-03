@@ -1,6 +1,15 @@
 import { ErroApp } from "../middleware/error";
 import { toId } from "../lib/ids";
 import {
+  cacheCatalogo,
+  chaveDetalheProduto,
+  chaveListagemProdutos,
+  invalidarCacheCatalogoCompleto,
+  invalidarCacheProdutos,
+  type StatusCache,
+  TTL_CACHE,
+} from "../lib/cache";
+import {
   type FiltrosRecomendacao,
   type FonteRecomendacao,
   recomendacaoService,
@@ -116,7 +125,7 @@ const buscarProdutoDoArtesao = async (
 };
 
 export const produtoService = {
-  async listar(filtros: any) {
+  async listarComCache(filtros: any): Promise<{ dados: any; cacheStatus: StatusCache }> {
     const disponivel = filtros.disponivel === "true" || filtros.disponivel === true;
     const destaque = filtros.destaque === "true" || filtros.destaque === true;
     const pecaUnica = filtros.pecaUnica === "true" || filtros.pecaUnica === true;
@@ -124,8 +133,10 @@ export const produtoService = {
       filtros.precoMax !== undefined && filtros.precoMax !== ""
         ? Number(filtros.precoMax)
         : undefined;
+    const pagina = Math.max(Number(filtros.pagina) || 1, 1);
+    const limite = Math.min(Math.max(Number(filtros.limite) || 10, 1), 50);
 
-    const [total, itens] = await produtoRepository.listar({
+    const filtrosNormalizados = {
       termo: filtros.termo,
       categoria: filtros.categoria,
       tecnica: filtros.tecnica,
@@ -136,34 +147,50 @@ export const produtoService = {
       precoMax,
       pecaUnica,
       ordenar: filtros.ordenar,
-      pagina: Number(filtros.pagina) || 1,
-      limite: Number(filtros.limite) || 10,
-    });
-
-    return {
-      total,
-      pagina: Math.max(Number(filtros.pagina) || 1, 1),
-      limite: Math.min(Math.max(Number(filtros.limite) || 10, 1), 50),
-      itens: itens.map((produto: any) => ({
-        id: produto.id,
-        nome: produto.nome,
-        preco: Number(produto.preco),
-        sku: produto.sku,
-        imagemPrincipal: produto.imagens[0]?.url ?? PLACEHOLDER,
-        artesao: dadosDoArtesao(produto.loja),
-        seloAtivo: Boolean(produto.seloAtivo),
-        regiao: { id: produto.origem, nome: produto.origem },
-        modalidadeProducao: produto.modalidadeProducao,
-        disponibilidade: disponibilidadeDe(produto),
-        material: produto.material,
-        dimensoes: produto.dimensoes,
-        peso: pesoDe(produto.peso),
-        certificado: produto.certificado,
-        informacoesOrigem: produto.informacoesOrigem,
-        prazoProducaoDias: produto.prazoProducaoDias,
-        capacidadeProducao: produto.capacidadeProducao,
-      })),
+      pagina,
+      limite,
     };
+
+    const chave = chaveListagemProdutos(filtrosNormalizados);
+    const { valor, status } = await cacheCatalogo.obterOuCarregar(
+      chave,
+      TTL_CACHE.PRODUTOS_MS,
+      async () => {
+        const [total, itens] = await produtoRepository.listar(filtrosNormalizados);
+
+        return {
+          total,
+          pagina,
+          limite,
+          itens: itens.map((produto: any) => ({
+            id: produto.id,
+            nome: produto.nome,
+            preco: Number(produto.preco),
+            sku: produto.sku,
+            imagemPrincipal: produto.imagens[0]?.url ?? PLACEHOLDER,
+            artesao: dadosDoArtesao(produto.loja),
+            seloAtivo: Boolean(produto.seloAtivo),
+            regiao: { id: produto.origem, nome: produto.origem },
+            modalidadeProducao: produto.modalidadeProducao,
+            disponibilidade: disponibilidadeDe(produto),
+            material: produto.material,
+            dimensoes: produto.dimensoes,
+            peso: pesoDe(produto.peso),
+            certificado: produto.certificado,
+            informacoesOrigem: produto.informacoesOrigem,
+            prazoProducaoDias: produto.prazoProducaoDias,
+            capacidadeProducao: produto.capacidadeProducao,
+          })),
+        };
+      }
+    );
+
+    return { dados: valor, cacheStatus: status };
+  },
+
+  async listar(filtros: any) {
+    const { dados } = await this.listarComCache(filtros);
+    return dados;
   },
 
   async buscarPorId(id: string) {
@@ -172,10 +199,23 @@ export const produtoService = {
     return paraProdutoPublico(produto);
   },
 
+  async buscarPublicoComCache(id: string): Promise<{ dados: any; cacheStatus: StatusCache }> {
+    const chave = chaveDetalheProduto(id);
+    const { valor, status } = await cacheCatalogo.obterOuCarregar(
+      chave,
+      TTL_CACHE.PRODUTOS_MS,
+      async () => {
+        const produto = await produtoRepository.buscarPublicoPorId(id);
+        if (!produto) throw new ErroApp(404, "Produto nao encontrado.");
+        return paraProdutoPublico(produto);
+      }
+    );
+    return { dados: valor, cacheStatus: status };
+  },
+
   async buscarPublico(id: string) {
-    const produto = await produtoRepository.buscarPublicoPorId(id);
-    if (!produto) throw new ErroApp(404, "Produto nao encontrado.");
-    return paraProdutoPublico(produto);
+    const { dados } = await this.buscarPublicoComCache(id);
+    return dados;
   },
 
   async comparar(idsParam: string) {
@@ -231,6 +271,8 @@ export const produtoService = {
       capacidadeProducao: dados.capacidadeProducao ?? null,
     });
 
+    invalidarCacheCatalogoCompleto();
+
     // Novo produto aguarda curadoria (statusValidacao persistido no PostgreSQL).
     return {
       id: produto.id,
@@ -284,6 +326,8 @@ export const produtoService = {
       estoqueParaAtualizar
     );
 
+    invalidarCacheProdutos(atualizado.id);
+
     return {
       id: atualizado.id,
       preco: Number(atualizado.preco),
@@ -301,6 +345,8 @@ export const produtoService = {
     } else {
       await produtoRepository.inativarLogicamente(produtoId);
     }
+
+    invalidarCacheProdutos(produtoId);
 
     return { mensagem: "Produto inativado com sucesso." };
   },
@@ -386,6 +432,7 @@ export const produtoService = {
         pausado: novoPausado,
         estoque: novoEstoque,
       });
+      invalidarCacheProdutos(produtoId);
     }
 
     const estoqueFinal = novoEstoque ?? quantidadeDe(produto);
@@ -396,7 +443,7 @@ export const produtoService = {
   },
 
   async listarPendentes(filtros: { status?: string }) {
-    const todos = await produtoRepository.listarTodos();
+    const todos = await produtoRepository.listarTodos(filtros.status);
     const produtos = todos.filter(
       (p: any) => !filtros.status || (p.statusValidacao ?? "APROVADA") === filtros.status
     );
@@ -458,6 +505,8 @@ export const produtoService = {
       decididoEm: decisao.decididoEm,
       decididoPorId: usuarioId ? toId(usuarioId) : undefined,
     });
+
+    invalidarCacheProdutos(produto.id);
 
     return {
       id: produto.id,

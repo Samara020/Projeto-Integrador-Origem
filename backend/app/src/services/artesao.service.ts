@@ -1,5 +1,6 @@
 import { ErroApp } from "../middleware/error";
 import { toId } from "../lib/ids";
+import { invalidarCacheProdutos } from "../lib/cache";
 import { lojaRepository, usuarioRepository } from "../repositories";
 
 type PerfilArtesao = {
@@ -73,6 +74,7 @@ export const artesaoService = {
     }
 
     await usuarioRepository.atualizarTelefone(id, dados.contato.telefone);
+    invalidarCacheProdutos();
 
     return {
       nomeArtistico: loja.nome,

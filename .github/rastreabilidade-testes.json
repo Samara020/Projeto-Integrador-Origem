@@ -351,6 +351,10 @@
       ],
       "origem": "título"
     },
+    "backend/app/tests/cache-otimizacao.unit.test.ts": {
+      "tipo": "detalhe técnico",
+      "motivo": "Validação do cache em memória (TTL, expiração, LRU, clonagem defensiva, invalidação por mutação, proteção de fluxos críticos) e eliminação de consultas N+1."
+    },
       "backend/app/tests/error-middleware.unit.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Validação do tratamento de erros do Prisma pelo middleware e da padronização das respostas HTTP."

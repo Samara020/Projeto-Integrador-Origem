@@ -14,6 +14,13 @@ import {
 } from "../repositories";
 import { conferirSenha, protegerSenha } from "../lib/senha";
 import { configuracaoPadrao, opcaoPorId } from "../lib/frete";
+import prisma from "../lib/prisma";
+import {
+  cacheCatalogo,
+  PREFIXOS_CACHE,
+  type StatusCache,
+  TTL_CACHE,
+} from "../lib/cache";
 
 const pagos = ["PAGO", "EM_PRODUCAO", "PRONTO", "ENVIADO", "ENTREGUE"];
 const somaItens = (itens: { subtotal: unknown }[]) => itens.reduce((s, i) => s + Number(i.subtotal), 0);
@@ -128,13 +135,81 @@ export const adminService = {
 };
 
 export const catalogoService = {
-  async categorias() { return categoriaRepository.listar(); },
+  async categoriasComCache(): Promise<{ dados: any[]; cacheStatus: StatusCache }> {
+    const { valor, status } = await cacheCatalogo.obterOuCarregar(
+      PREFIXOS_CACHE.CATALOGO_CATEGORIAS,
+      TTL_CACHE.META_MS,
+      () => categoriaRepository.listar()
+    );
+    return { dados: valor, cacheStatus: status };
+  },
+  async categorias() {
+    const { dados } = await this.categoriasComCache();
+    return dados;
+  },
+
+  async tecnicasComCache(): Promise<{ dados: { id: string; nome: string }[]; cacheStatus: StatusCache }> {
+    const { valor, status } = await cacheCatalogo.obterOuCarregar(
+      PREFIXOS_CACHE.CATALOGO_TECNICAS,
+      TTL_CACHE.META_MS,
+      async () => {
+        const produtos = await produtoRepository.listarTecnicasDistintas();
+        return produtos.map((p) => ({ id: p.tecnica, nome: p.tecnica }));
+      }
+    );
+    return { dados: valor, cacheStatus: status };
+  },
   async tecnicas() {
-    const produtos = await produtoRepository.listarTecnicasDistintas();
-    return produtos.map(p => ({ id: p.tecnica, nome: p.tecnica }));
+    const { dados } = await this.tecnicasComCache();
+    return dados;
+  },
+
+  async regioesComCache(): Promise<{ dados: { id: string; nome: string }[]; cacheStatus: StatusCache }> {
+    const { valor, status } = await cacheCatalogo.obterOuCarregar(
+      PREFIXOS_CACHE.CATALOGO_REGIOES,
+      TTL_CACHE.META_MS,
+      async () => {
+        const produtos = await produtoRepository.listarRegioesDistintas();
+        return produtos.map((p) => ({ id: p.origem, nome: p.origem }));
+      }
+    );
+    return { dados: valor, cacheStatus: status };
   },
   async regioes() {
-    const produtos = await produtoRepository.listarRegioesDistintas();
-    return produtos.map(p => ({ id: p.origem, nome: p.origem }));
+    const { dados } = await this.regioesComCache();
+    return dados;
+  },
+
+  async indicadoresComCache(): Promise<{
+    dados: {
+      totalArtesaos: number;
+      totalProdutos: number;
+      avaliacaoMedia: number;
+      totalAvaliacoes: number;
+    };
+    cacheStatus: StatusCache;
+  }> {
+    const { valor, status } = await cacheCatalogo.obterOuCarregar(
+      PREFIXOS_CACHE.CATALOGO_INDICADORES,
+      TTL_CACHE.PRODUTOS_MS,
+      async () => {
+        const [totalArtesaos, totalProdutos, avaliacoes] = await Promise.all([
+          prisma.usuario.count({ where: { usuarioTipo: "ARTESAO" } }),
+          prisma.produto.count(),
+          prisma.avaliacao.aggregate({ _avg: { nota: true }, _count: { _all: true } }),
+        ]);
+        return {
+          totalArtesaos,
+          totalProdutos,
+          avaliacaoMedia: avaliacoes._avg.nota ?? 0,
+          totalAvaliacoes: avaliacoes._count._all,
+        };
+      }
+    );
+    return { dados: valor, cacheStatus: status };
+  },
+  async indicadores() {
+    const { dados } = await this.indicadoresComCache();
+    return dados;
   },
 };

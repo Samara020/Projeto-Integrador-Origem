@@ -1,4 +1,5 @@
 import { ErroApp } from "../middleware/error";
+import { invalidarCacheProdutos } from "../lib/cache";
 import { pedidoRepository } from "../repositories/pedido.repository";
 import { pagamentoRepository } from "../repositories/pagamento.repository";
 
@@ -90,6 +91,10 @@ export const pagamentoService = {
       motivo: decisao.motivo,
       liberarReserva: decisao.liberarReserva,
     });
+
+    if (registro.reservaLiberada) {
+      invalidarCacheProdutos();
+    }
 
     const aprovado = registro.pagamento.status === "APROVADO";
     const motivoFinal = registro.pagamento.motivo ?? decisao.motivo;

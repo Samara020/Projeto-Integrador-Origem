@@ -70,10 +70,14 @@ type DadosValidacaoProduto = {
   decididoPorId?: number | null;
 };
 
-const inclusaoPadrao = {
+const inclusaoSemAvaliacoes = {
   categoria: true,
   loja: { include: { usuario: { select: { id: true, nome: true } } } },
   estoque: true,
+};
+
+const inclusaoPadrao = {
+  ...inclusaoSemAvaliacoes,
   avaliacoes: { select: { nota: true, status: true } },
 };
 
@@ -156,6 +160,39 @@ export const produtoRepository = {
       onde.pecaUnica = true;
     }
 
+    const p = Math.max(filtros.pagina, 1);
+    const l = Math.min(Math.max(filtros.limite, 1), 50);
+    const inicio = (p - 1) * l;
+
+    const precisaFiltrarEmMemoria =
+      Boolean(filtros.termo) ||
+      (filtros.avaliacaoMin !== undefined && Number.isFinite(filtros.avaliacaoMin)) ||
+      filtros.ordenar === "melhor-avaliacao";
+
+    // Caminho otimizado em SQL: aplica ordenação e paginação direto no PostgreSQL
+    // sem carregar o catálogo inteiro nem fazer JOIN desnecessário em avaliacao.
+    if (!precisaFiltrarEmMemoria) {
+      const orderBy =
+        filtros.ordenar === "menor-preco"
+          ? [{ preco: "asc" as const }, { id: "desc" as const }]
+          : filtros.ordenar === "maior-preco"
+            ? [{ preco: "desc" as const }, { id: "desc" as const }]
+            : [{ id: "desc" as const }];
+
+      const [total, paginaItens] = await Promise.all([
+        prisma.produto.count({ where: onde }),
+        prisma.produto.findMany({
+          where: onde,
+          orderBy,
+          skip: inicio,
+          take: l,
+          include: { ...inclusaoSemAvaliacoes, imagens: { take: 1 } },
+        }),
+      ]);
+
+      return [total, paginaItens];
+    }
+
     const produtos = await prisma.produto.findMany({
       where: onde,
       include: { ...inclusaoPadrao, imagens: { take: 1 } },
@@ -181,10 +218,6 @@ export const produtoRepository = {
     } else {
       filtrados.sort((a, b) => b.produto.id - a.produto.id);
     }
-
-    const p = Math.max(filtros.pagina, 1);
-    const l = Math.min(Math.max(filtros.limite, 1), 50);
-    const inicio = (p - 1) * l;
 
     return [
       filtrados.length,
@@ -394,16 +427,21 @@ export const produtoRepository = {
   },
 
   catalogoParaRecomendacao() {
+    // Filtra statusValidacao no banco (aproveitando idx_produto_recomendacao_ativo)
+    // e omite avaliacoes, que não entram no cálculo de recomendação.
     return prisma.produto.findMany({
-      where: { excluido: false, pausado: false },
+      where: { excluido: false, pausado: false, statusValidacao: "APROVADA" },
       orderBy: { id: "asc" },
-      include: { ...inclusaoPadrao, imagens: { take: 1 } },
+      include: { ...inclusaoSemAvaliacoes, imagens: { take: 1 } },
     });
   },
 
-  listarTodos() {
+  listarTodos(status?: string) {
     return prisma.produto.findMany({
-      where: { excluido: false },
+      where: {
+        excluido: false,
+        ...(status ? { statusValidacao: status } : {}),
+      },
       orderBy: { id: "desc" },
       include: {
         loja: { include: { usuario: { select: { id: true, nome: true } } } },
@@ -421,7 +459,7 @@ export const produtoRepository = {
 
   listarTecnicasDistintas() {
     return prisma.produto.findMany({
-      where: { excluido: false, pausado: false },
+      where: { excluido: false, pausado: false, statusValidacao: "APROVADA" },
       select: { tecnica: true },
       distinct: ["tecnica"],
       orderBy: { tecnica: "asc" },
@@ -430,7 +468,7 @@ export const produtoRepository = {
 
   listarRegioesDistintas() {
     return prisma.produto.findMany({
-      where: { excluido: false, pausado: false },
+      where: { excluido: false, pausado: false, statusValidacao: "APROVADA" },
       select: { origem: true },
       distinct: ["origem"],
       orderBy: { origem: "asc" },
