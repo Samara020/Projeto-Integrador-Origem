@@ -1,0 +1,327 @@
+                                                                version
+---------------------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 16.16 (Ubuntu 16.16-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+(1 linha)
+
+       tabela        |                  conname                  | contype | convalidated |                                                                                   definicao
+---------------------+-------------------------------------------+---------+--------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ usuario             | ck_usuario_tipo                           | c       | t            | CHECK (((usuario_tipo)::text = ANY ((ARRAY['COMPRADOR'::character varying, 'ARTESAO'::character varying, 'ADMINISTRADOR'::character varying])::text[])))
+ usuario             | pk_usuario                                | p       | t            | PRIMARY KEY (id_usuario)
+ usuario             | uq_usuario_email                          | u       | t            | UNIQUE (email)
+ categoria           | pk_categoria                              | p       | t            | PRIMARY KEY (id_categoria)
+ loja                | fk_loja_usuario                           | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ loja                | pk_loja                                   | p       | t            | PRIMARY KEY (id_loja)
+ endereco_de_entrega | endereco_de_entrega_cpf_check             | c       | t            | CHECK ((cpf ~ '^[0-9]{11}$'::text))
+ endereco_de_entrega | pk_endereco_de_entrega                    | p       | t            | PRIMARY KEY (id_endereco)
+ produto             | ck_produto_capacidade_producao            | c       | t            | CHECK ((capacidade_producao >= 0))
+ produto             | ck_produto_coerencia_peca_unica           | c       | t            | CHECK ((peca_unica = ((modalidade_producao)::text = 'PECA_UNICA'::text)))
+ produto             | ck_produto_modalidade                     | c       | t            | CHECK (((modalidade_producao)::text = ANY ((ARRAY['PECA_UNICA'::character varying, 'PRONTA_ENTREGA'::character varying, 'SOB_ENCOMENDA'::character varying])::text[])))
+ produto             | ck_produto_peso                           | c       | t            | CHECK ((peso >= (0)::numeric))
+ produto             | ck_produto_prazo_producao                 | c       | t            | CHECK ((prazo_producao_dias >= 0))
+ produto             | ck_produto_preco                          | c       | t            | CHECK ((preco >= (0)::numeric))
+ produto             | ck_produto_status_validacao               | c       | t            | CHECK (((status_validacao)::text = ANY ((ARRAY['PENDENTE'::character varying, 'APROVADA'::character varying, 'REPROVADA'::character varying])::text[])))
+ produto             | fk_produto_categoria                      | f       | t            | FOREIGN KEY (fk_categoria_id_categoria) REFERENCES categoria(id_categoria)
+ produto             | fk_produto_loja                           | f       | t            | FOREIGN KEY (fk_loja_id_loja) REFERENCES loja(id_loja)
+ produto             | pk_produto                                | p       | t            | PRIMARY KEY (id_produto)
+ produto             | produto_decidido_por_id_fkey              | f       | t            | FOREIGN KEY (decidido_por_id) REFERENCES usuario(id_usuario)
+ estoque             | ck_estoque_quantidade                     | c       | t            | CHECK ((quantidade_disponivel >= 0))
+ estoque             | ck_estoque_reposicao                      | c       | t            | CHECK ((ponto_reposicao >= 0))
+ estoque             | fk_estoque_produto                        | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ estoque             | pk_estoque                                | p       | t            | PRIMARY KEY (id_estoque)
+ estoque             | uq_estoque_produto                        | u       | t            | UNIQUE (fk_produto_id_produto)
+ imagem              | fk_imagem_produto                         | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ imagem              | pk_imagem                                 | p       | t            | PRIMARY KEY (id_imagem)
+ carrinho            | fk_carrinho_usuario                       | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ carrinho            | pk_carrinho                               | p       | t            | PRIMARY KEY (id_carrinho)
+ carrinho            | uq_carrinho_usuario                       | u       | t            | UNIQUE (fk_usuario_id_usuario)
+ item_carrinho       | ck_item_carrinho_preco                    | c       | t            | CHECK ((preco_unitario >= (0)::numeric))
+ item_carrinho       | ck_item_carrinho_quantidade               | c       | t            | CHECK ((quantidade > 0))
+ item_carrinho       | fk_item_carrinho_carrinho                 | f       | t            | FOREIGN KEY (fk_carrinho_id_carrinho) REFERENCES carrinho(id_carrinho)
+ item_carrinho       | fk_item_carrinho_produto                  | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ item_carrinho       | pk_item_carrinho                          | p       | t            | PRIMARY KEY (fk_carrinho_id_carrinho, numero_item)
+ pedido              | ck_pedido_valor_frete                     | c       | t            | CHECK ((valor_frete >= (0)::numeric))
+ pedido              | fk_pedido_endereco                        | f       | t            | FOREIGN KEY (fk_endereco_de_entrega_id_endereco) REFERENCES endereco_de_entrega(id_endereco)
+ pedido              | fk_pedido_usuario                         | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ pedido              | pk_pedido                                 | p       | t            | PRIMARY KEY (id_pedidos)
+ item_pedido         | ck_item_pedido_preco                      | c       | t            | CHECK ((preco_unitario >= (0)::numeric))
+ item_pedido         | ck_item_pedido_quantidade                 | c       | t            | CHECK ((quantidade > 0))
+ item_pedido         | ck_item_pedido_subtotal                   | c       | t            | CHECK ((subtotal = (preco_unitario * (quantidade)::numeric)))
+ item_pedido         | fk_item_pedido_pedido                     | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ item_pedido         | fk_item_pedido_produto                    | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ item_pedido         | pk_item_pedido                            | p       | t            | PRIMARY KEY (fk_pedido_id_pedidos, numero_item)
+ pagamento           | ck_pagamento_valor                        | c       | t            | CHECK ((valor >= (0)::numeric))
+ pagamento           | fk_pagamento_pedido                       | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ pagamento           | pk_pagamento                              | p       | t            | PRIMARY KEY (id_pagamento)
+ avaliacao           | ck_avaliacao_nota                         | c       | t            | CHECK (((nota >= 1) AND (nota <= 5)))
+ avaliacao           | fk_avaliacao_produto                      | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ avaliacao           | fk_avaliacao_usuario                      | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ avaliacao           | pk_avaliacao                              | p       | t            | PRIMARY KEY (id_avaliacao)
+ historico_pedido    | fk_historico_pedido                       | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ historico_pedido    | pk_historico_pedido                       | p       | t            | PRIMARY KEY (id_historico)
+ recuperacao_senha   | fk_recuperacao_usuario                    | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ recuperacao_senha   | pk_recuperacao_senha                      | p       | t            | PRIMARY KEY (id_recuperacao)
+ recuperacao_senha   | uq_recuperacao_token                      | u       | t            | UNIQUE (token_hash)
+ ticket              | fk_ticket_usuario                         | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ ticket              | pk_ticket                                 | p       | t            | PRIMARY KEY (id_ticket)
+ ticket_mensagem     | fk_ticket_mensagem_ticket                 | f       | t            | FOREIGN KEY (fk_ticket_id_ticket) REFERENCES ticket(id_ticket) ON DELETE CASCADE
+ ticket_mensagem     | pk_ticket_mensagem                        | p       | t            | PRIMARY KEY (id_mensagem)
+ personalizacao      | ck_personalizacao_prazo                   | c       | t            | CHECK ((prazo_adicional_dias >= 0))
+ personalizacao      | ck_personalizacao_preco                   | c       | t            | CHECK ((preco_adicional >= (0)::numeric))
+ personalizacao      | fk_personalizacao_produto                 | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ personalizacao      | fk_personalizacao_usuario                 | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ personalizacao      | pk_personalizacao                         | p       | t            | PRIMARY KEY (id_personalizacao)
+ tentativa_login     | tentativa_login_pkey                      | p       | t            | PRIMARY KEY (email)
+ fila_evento_pedido  | ck_fila_evento_pedido_max_tentativas      | c       | t            | CHECK ((max_tentativas >= 1))
+ fila_evento_pedido  | ck_fila_evento_pedido_status              | c       | t            | CHECK (((status)::text = ANY ((ARRAY['PENDENTE'::character varying, 'PROCESSANDO'::character varying, 'CONCLUIDO'::character varying, 'FALHOU'::character varying])::text[])))
+ fila_evento_pedido  | ck_fila_evento_pedido_tentativas          | c       | t            | CHECK ((tentativas >= 0))
+ fila_evento_pedido  | ck_fila_evento_pedido_versao              | c       | t            | CHECK ((versao_payload >= 1))
+ fila_evento_pedido  | fk_fila_evento_pedido_pedido              | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ fila_evento_pedido  | pk_fila_evento_pedido                     | p       | t            | PRIMARY KEY (id_evento)
+ fila_evento_pedido  | uq_fila_evento_pedido_evento_id           | u       | t            | UNIQUE (evento_id)
+ notificacao_pedido  | ck_notificacao_pedido_canal               | c       | t            | CHECK (((canal)::text = 'IN_APP'::text))
+ notificacao_pedido  | ck_notificacao_pedido_destinatario_tipo   | c       | t            | CHECK (((destinatario_tipo)::text = ANY ((ARRAY['COMPRADOR'::character varying, 'ARTESAO'::character varying])::text[])))
+ notificacao_pedido  | ck_notificacao_pedido_status              | c       | t            | CHECK (((status)::text = 'DISPONIVEL'::text))
+ notificacao_pedido  | fk_notificacao_pedido_pedido              | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ notificacao_pedido  | fk_notificacao_pedido_usuario             | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ notificacao_pedido  | pk_notificacao_pedido                     | p       | t            | PRIMARY KEY (id_notificacao)
+ notificacao_pedido  | uq_notificacao_pedido_evento_destinatario | u       | t            | UNIQUE (evento_id, destinatario_tipo, destinatario_email)
+(80 linhas)
+
+      tablename      |                 indexname                 |                                                                                   indexdef
+---------------------+-------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ avaliacao           | idx_avaliacao_fila_moderacao_data         | CREATE INDEX idx_avaliacao_fila_moderacao_data ON public.avaliacao USING btree (data_avaliacao DESC) WHERE ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+ avaliacao           | idx_avaliacao_produto                     | CREATE INDEX idx_avaliacao_produto ON public.avaliacao USING btree (fk_produto_id_produto)
+ avaliacao           | idx_avaliacao_usuario                     | CREATE INDEX idx_avaliacao_usuario ON public.avaliacao USING btree (fk_usuario_id_usuario)
+ avaliacao           | pk_avaliacao                              | CREATE UNIQUE INDEX pk_avaliacao ON public.avaliacao USING btree (id_avaliacao)
+ carrinho            | pk_carrinho                               | CREATE UNIQUE INDEX pk_carrinho ON public.carrinho USING btree (id_carrinho)
+ carrinho            | uq_carrinho_usuario                       | CREATE UNIQUE INDEX uq_carrinho_usuario ON public.carrinho USING btree (fk_usuario_id_usuario)
+ categoria           | pk_categoria                              | CREATE UNIQUE INDEX pk_categoria ON public.categoria USING btree (id_categoria)
+ endereco_de_entrega | pk_endereco_de_entrega                    | CREATE UNIQUE INDEX pk_endereco_de_entrega ON public.endereco_de_entrega USING btree (id_endereco)
+ estoque             | pk_estoque                                | CREATE UNIQUE INDEX pk_estoque ON public.estoque USING btree (id_estoque)
+ estoque             | uq_estoque_produto                        | CREATE UNIQUE INDEX uq_estoque_produto ON public.estoque USING btree (fk_produto_id_produto)
+ fila_evento_pedido  | idx_fila_evento_pedido_lock               | CREATE INDEX idx_fila_evento_pedido_lock ON public.fila_evento_pedido USING btree (status, lock_expira_em) WHERE ((status)::text = 'PROCESSANDO'::text)
+ fila_evento_pedido  | idx_fila_evento_pedido_pedido             | CREATE INDEX idx_fila_evento_pedido_pedido ON public.fila_evento_pedido USING btree (fk_pedido_id_pedidos)
+ fila_evento_pedido  | idx_fila_evento_pedido_pendentes          | CREATE INDEX idx_fila_evento_pedido_pendentes ON public.fila_evento_pedido USING btree (status, disponivel_em, id_evento)
+ fila_evento_pedido  | pk_fila_evento_pedido                     | CREATE UNIQUE INDEX pk_fila_evento_pedido ON public.fila_evento_pedido USING btree (id_evento)
+ fila_evento_pedido  | uq_fila_evento_pedido_evento_id           | CREATE UNIQUE INDEX uq_fila_evento_pedido_evento_id ON public.fila_evento_pedido USING btree (evento_id)
+ historico_pedido    | idx_historico_pedido                      | CREATE INDEX idx_historico_pedido ON public.historico_pedido USING btree (fk_pedido_id_pedidos)
+ historico_pedido    | pk_historico_pedido                       | CREATE UNIQUE INDEX pk_historico_pedido ON public.historico_pedido USING btree (id_historico)
+ imagem              | idx_imagem_produto                        | CREATE INDEX idx_imagem_produto ON public.imagem USING btree (fk_produto_id_produto)
+ imagem              | pk_imagem                                 | CREATE UNIQUE INDEX pk_imagem ON public.imagem USING btree (id_imagem)
+ item_carrinho       | idx_item_carrinho_produto                 | CREATE INDEX idx_item_carrinho_produto ON public.item_carrinho USING btree (fk_produto_id_produto)
+ item_carrinho       | pk_item_carrinho                          | CREATE UNIQUE INDEX pk_item_carrinho ON public.item_carrinho USING btree (fk_carrinho_id_carrinho, numero_item)
+ item_pedido         | idx_item_pedido_produto                   | CREATE INDEX idx_item_pedido_produto ON public.item_pedido USING btree (fk_produto_id_produto)
+ item_pedido         | pk_item_pedido                            | CREATE UNIQUE INDEX pk_item_pedido ON public.item_pedido USING btree (fk_pedido_id_pedidos, numero_item)
+ loja                | idx_loja_usuario                          | CREATE INDEX idx_loja_usuario ON public.loja USING btree (fk_usuario_id_usuario)
+ loja                | pk_loja                                   | CREATE UNIQUE INDEX pk_loja ON public.loja USING btree (id_loja)
+ notificacao_pedido  | idx_notificacao_pedido_pedido             | CREATE INDEX idx_notificacao_pedido_pedido ON public.notificacao_pedido USING btree (fk_pedido_id_pedidos)
+ notificacao_pedido  | idx_notificacao_pedido_usuario            | CREATE INDEX idx_notificacao_pedido_usuario ON public.notificacao_pedido USING btree (fk_usuario_id_usuario, enviada_em DESC)
+ notificacao_pedido  | pk_notificacao_pedido                     | CREATE UNIQUE INDEX pk_notificacao_pedido ON public.notificacao_pedido USING btree (id_notificacao)
+ notificacao_pedido  | uq_notificacao_pedido_evento_destinatario | CREATE UNIQUE INDEX uq_notificacao_pedido_evento_destinatario ON public.notificacao_pedido USING btree (evento_id, destinatario_tipo, destinatario_email)
+ pagamento           | idx_pagamento_pedido                      | CREATE INDEX idx_pagamento_pedido ON public.pagamento USING btree (fk_pedido_id_pedidos)
+ pagamento           | pk_pagamento                              | CREATE UNIQUE INDEX pk_pagamento ON public.pagamento USING btree (id_pagamento)
+ pagamento           | uq_pagamento_chave_idempotencia           | CREATE UNIQUE INDEX uq_pagamento_chave_idempotencia ON public.pagamento USING btree (chave_idempotencia)
+ pedido              | idx_pedido_endereco                       | CREATE INDEX idx_pedido_endereco ON public.pedido USING btree (fk_endereco_de_entrega_id_endereco)
+ pedido              | idx_pedido_usuario                        | CREATE INDEX idx_pedido_usuario ON public.pedido USING btree (fk_usuario_id_usuario)
+ pedido              | pk_pedido                                 | CREATE UNIQUE INDEX pk_pedido ON public.pedido USING btree (id_pedidos)
+ personalizacao      | idx_personalizacao_produto                | CREATE INDEX idx_personalizacao_produto ON public.personalizacao USING btree (fk_produto_id_produto)
+ personalizacao      | idx_personalizacao_usuario                | CREATE INDEX idx_personalizacao_usuario ON public.personalizacao USING btree (fk_usuario_id_usuario)
+ personalizacao      | pk_personalizacao                         | CREATE UNIQUE INDEX pk_personalizacao ON public.personalizacao USING btree (id_personalizacao)
+ produto             | idx_produto_categoria                     | CREATE INDEX idx_produto_categoria ON public.produto USING btree (fk_categoria_id_categoria)
+ produto             | idx_produto_loja                          | CREATE INDEX idx_produto_loja ON public.produto USING btree (fk_loja_id_loja)
+ produto             | idx_produto_pendente_validacao            | CREATE INDEX idx_produto_pendente_validacao ON public.produto USING btree (id_produto) WHERE (((status_validacao)::text = 'PENDENTE'::text) AND (NOT excluido))
+ produto             | idx_produto_visibilidade                  | CREATE INDEX idx_produto_visibilidade ON public.produto USING btree (fk_loja_id_loja, excluido, pausado)
+ produto             | pk_produto                                | CREATE UNIQUE INDEX pk_produto ON public.produto USING btree (id_produto)
+ recuperacao_senha   | idx_recuperacao_usuario                   | CREATE INDEX idx_recuperacao_usuario ON public.recuperacao_senha USING btree (fk_usuario_id_usuario)
+ recuperacao_senha   | pk_recuperacao_senha                      | CREATE UNIQUE INDEX pk_recuperacao_senha ON public.recuperacao_senha USING btree (id_recuperacao)
+ recuperacao_senha   | uq_recuperacao_token                      | CREATE UNIQUE INDEX uq_recuperacao_token ON public.recuperacao_senha USING btree (token_hash)
+ tentativa_login     | tentativa_login_pkey                      | CREATE UNIQUE INDEX tentativa_login_pkey ON public.tentativa_login USING btree (email)
+ ticket              | idx_ticket_usuario                        | CREATE INDEX idx_ticket_usuario ON public.ticket USING btree (fk_usuario_id_usuario)
+ ticket              | pk_ticket                                 | CREATE UNIQUE INDEX pk_ticket ON public.ticket USING btree (id_ticket)
+ ticket_mensagem     | idx_ticket_mensagem_ticket                | CREATE INDEX idx_ticket_mensagem_ticket ON public.ticket_mensagem USING btree (fk_ticket_id_ticket)
+ ticket_mensagem     | pk_ticket_mensagem                        | CREATE UNIQUE INDEX pk_ticket_mensagem ON public.ticket_mensagem USING btree (id_mensagem)
+ usuario             | pk_usuario                                | CREATE UNIQUE INDEX pk_usuario ON public.usuario USING btree (id_usuario)
+ usuario             | uq_usuario_email                          | CREATE UNIQUE INDEX uq_usuario_email ON public.usuario USING btree (email)
+(53 linhas)
+
+     table_name      |            column_name             |          data_type          | is_nullable |              column_default
+---------------------+------------------------------------+-----------------------------+-------------+------------------------------------------
+ avaliacao           | id_avaliacao                       | integer                     | NO          |
+ avaliacao           | nota                               | smallint                    | NO          |
+ avaliacao           | comentario                         | text                        | YES         |
+ avaliacao           | data_avaliacao                     | timestamp without time zone | NO          |
+ avaliacao           | fk_usuario_id_usuario              | integer                     | NO          |
+ avaliacao           | fk_produto_id_produto              | integer                     | NO          |
+ avaliacao           | status                             | character varying           | NO          | 'PUBLICADO'::character varying
+ avaliacao           | motivo                             | character varying           | YES         |
+ avaliacao           | sinalizada_em                      | timestamp without time zone | YES         |
+ avaliacao           | moderada_em                        | timestamp without time zone | YES         |
+ carrinho            | id_carrinho                        | integer                     | NO          |
+ carrinho            | status                             | character varying           | NO          |
+ carrinho            | data_criacao                       | timestamp without time zone | NO          |
+ carrinho            | fk_usuario_id_usuario              | integer                     | NO          |
+ categoria           | id_categoria                       | integer                     | NO          |
+ categoria           | nome                               | character varying           | NO          |
+ categoria           | descricao                          | text                        | YES         |
+ endereco_de_entrega | id_endereco                        | integer                     | NO          |
+ endereco_de_entrega | logradouro                         | character varying           | NO          |
+ endereco_de_entrega | bairro                             | character varying           | NO          |
+ endereco_de_entrega | cidade                             | character varying           | NO          |
+ endereco_de_entrega | cpf                                | character                   | NO          |
+ estoque             | id_estoque                         | integer                     | NO          |
+ estoque             | quantidade_disponivel              | integer                     | NO          |
+ estoque             | ponto_reposicao                    | integer                     | NO          |
+ estoque             | fk_produto_id_produto              | integer                     | NO          |
+ fila_evento_pedido  | id_evento                          | integer                     | NO          |
+ fila_evento_pedido  | evento_id                          | character varying           | NO          |
+ fila_evento_pedido  | tipo_evento                        | character varying           | NO          |
+ fila_evento_pedido  | versao_payload                     | smallint                    | NO          | 1
+ fila_evento_pedido  | fk_pedido_id_pedidos               | integer                     | NO          |
+ fila_evento_pedido  | payload                            | jsonb                       | NO          |
+ fila_evento_pedido  | status                             | character varying           | NO          | 'PENDENTE'::character varying
+ fila_evento_pedido  | tentativas                         | integer                     | NO          | 0
+ fila_evento_pedido  | max_tentativas                     | integer                     | NO          | 3
+ fila_evento_pedido  | disponivel_em                      | timestamp without time zone | NO          | now()
+ fila_evento_pedido  | reservado_por                      | character varying           | YES         |
+ fila_evento_pedido  | reservado_em                       | timestamp without time zone | YES         |
+ fila_evento_pedido  | lock_expira_em                     | timestamp without time zone | YES         |
+ fila_evento_pedido  | processado_em                      | timestamp without time zone | YES         |
+ fila_evento_pedido  | falhou_em                          | timestamp without time zone | YES         |
+ fila_evento_pedido  | ultimo_erro                        | text                        | YES         |
+ fila_evento_pedido  | resultado_resumo                   | text                        | YES         |
+ fila_evento_pedido  | criado_em                          | timestamp without time zone | NO          | now()
+ fila_evento_pedido  | atualizado_em                      | timestamp without time zone | NO          | now()
+ historico_pedido    | id_historico                       | integer                     | NO          |
+ historico_pedido    | status                             | character varying           | NO          |
+ historico_pedido    | observacao                         | text                        | YES         |
+ historico_pedido    | data                               | timestamp without time zone | NO          |
+ historico_pedido    | fk_pedido_id_pedidos               | integer                     | NO          |
+ imagem              | id_imagem                          | integer                     | NO          |
+ imagem              | url                                | text                        | NO          |
+ imagem              | fk_produto_id_produto              | integer                     | NO          |
+ item_carrinho       | numero_item                        | integer                     | NO          |
+ item_carrinho       | quantidade                         | integer                     | NO          |
+ item_carrinho       | preco_unitario                     | numeric                     | NO          |
+ item_carrinho       | fk_produto_id_produto              | integer                     | NO          |
+ item_carrinho       | fk_carrinho_id_carrinho            | integer                     | NO          |
+ item_pedido         | numero_item                        | integer                     | NO          |
+ item_pedido         | preco_unitario                     | numeric                     | NO          |
+ item_pedido         | subtotal                           | numeric                     | NO          |
+ item_pedido         | quantidade                         | integer                     | NO          |
+ item_pedido         | fk_pedido_id_pedidos               | integer                     | NO          |
+ item_pedido         | fk_produto_id_produto              | integer                     | NO          |
+ loja                | id_loja                            | integer                     | NO          |
+ loja                | nome                               | character varying           | NO          |
+ loja                | descricao                          | text                        | YES         |
+ loja                | fk_usuario_id_usuario              | integer                     | NO          |
+ loja                | regiao                             | character varying           | YES         |
+ loja                | foto                               | text                        | YES         |
+ loja                | foto_capa                          | text                        | YES         |
+ loja                | redes_sociais                      | character varying           | YES         |
+ loja                | tecnicas                           | jsonb                       | NO          | '[]'::jsonb
+ loja                | certificacoes                      | jsonb                       | NO          | '[]'::jsonb
+ loja                | dados_bancarios                    | character varying           | YES         |
+ loja                | configuracao_envio                 | jsonb                       | YES         |
+ notificacao_pedido  | id_notificacao                     | integer                     | NO          |
+ notificacao_pedido  | evento_id                          | character varying           | NO          |
+ notificacao_pedido  | fk_pedido_id_pedidos               | integer                     | NO          |
+ notificacao_pedido  | fk_usuario_id_usuario              | integer                     | NO          |
+ notificacao_pedido  | destinatario_tipo                  | character varying           | NO          |
+ notificacao_pedido  | destinatario_email                 | character varying           | NO          |
+ notificacao_pedido  | canal                              | character varying           | NO          | 'IN_APP'::character varying
+ notificacao_pedido  | assunto                            | character varying           | NO          |
+ notificacao_pedido  | mensagem                           | text                        | NO          | ''::text
+ notificacao_pedido  | status                             | character varying           | NO          | 'DISPONIVEL'::character varying
+ notificacao_pedido  | lida                               | boolean                     | NO          | false
+ notificacao_pedido  | enviada_em                         | timestamp without time zone | NO          | now()
+ pagamento           | id_pagamento                       | integer                     | NO          |
+ pagamento           | data                               | timestamp without time zone | NO          |
+ pagamento           | valor                              | numeric                     | NO          |
+ pagamento           | status                             | character varying           | NO          |
+ pagamento           | forma_pagamento                    | character varying           | NO          |
+ pagamento           | fk_pedido_id_pedidos               | integer                     | NO          |
+ pagamento           | chave_idempotencia                 | character varying           | YES         |
+ pagamento           | motivo                             | text                        | YES         |
+ pedido              | id_pedidos                         | integer                     | NO          |
+ pedido              | data                               | timestamp without time zone | NO          |
+ pedido              | status                             | character varying           | NO          |
+ pedido              | fk_usuario_id_usuario              | integer                     | NO          |
+ pedido              | fk_endereco_de_entrega_id_endereco | integer                     | NO          |
+ pedido              | valor_frete                        | numeric                     | NO          | 0
+ personalizacao      | id_personalizacao                  | integer                     | NO          |
+ personalizacao      | fk_usuario_id_usuario              | integer                     | NO          |
+ personalizacao      | fk_produto_id_produto              | integer                     | NO          |
+ personalizacao      | cor                                | character varying           | YES         |
+ personalizacao      | tamanho                            | character varying           | YES         |
+ personalizacao      | inscricao                          | character varying           | YES         |
+ personalizacao      | detalhes                           | text                        | YES         |
+ personalizacao      | mensagem                           | text                        | NO          |
+ personalizacao      | status                             | character varying           | NO          | 'ENVIADA'::character varying
+ personalizacao      | prazo_adicional_dias               | integer                     | NO          | 0
+ personalizacao      | preco_adicional                    | numeric                     | NO          | 0
+ personalizacao      | criado_em                          | timestamp without time zone | NO          | now()
+ produto             | id_produto                         | integer                     | NO          |
+ produto             | nome                               | character varying           | NO          |
+ produto             | descricao                          | text                        | YES         |
+ produto             | tecnica                            | character varying           | NO          |
+ produto             | preco                              | numeric                     | NO          |
+ produto             | origem                             | character varying           | NO          |
+ produto             | modalidade_producao                | character varying           | NO          |
+ produto             | peca_unica                         | boolean                     | NO          |
+ produto             | fk_loja_id_loja                    | integer                     | NO          |
+ produto             | fk_categoria_id_categoria          | integer                     | NO          |
+ produto             | pausado                            | boolean                     | NO          | false
+ produto             | excluido                           | boolean                     | NO          | false
+ produto             | status_validacao                   | character varying           | NO          | 'APROVADA'::character varying
+ produto             | selo_ativo                         | boolean                     | NO          | false
+ produto             | justificativa_validacao            | text                        | YES         |
+ produto             | enviado_em                         | timestamp without time zone | YES         |
+ produto             | decidido_em                        | timestamp without time zone | YES         |
+ produto             | decidido_por_id                    | integer                     | YES         |
+ produto             | sku                                | text                        | YES         |
+ produto             | material                           | text                        | YES         |
+ produto             | dimensoes                          | text                        | YES         |
+ produto             | peso                               | numeric                     | NO          | 0
+ produto             | certificado                        | text                        | YES         |
+ produto             | informacoes_origem                 | text                        | YES         |
+ produto             | prazo_producao_dias                | integer                     | YES         |
+ produto             | capacidade_producao                | integer                     | YES         |
+ recuperacao_senha   | id_recuperacao                     | integer                     | NO          |
+ recuperacao_senha   | fk_usuario_id_usuario              | integer                     | NO          |
+ recuperacao_senha   | token_hash                         | character                   | NO          |
+ recuperacao_senha   | expira_em                          | timestamp without time zone | NO          |
+ recuperacao_senha   | usado_em                           | timestamp without time zone | YES         |
+ recuperacao_senha   | criado_em                          | timestamp without time zone | NO          | now()
+ tentativa_login     | email                              | character varying           | NO          |
+ tentativa_login     | tentativas                         | integer                     | NO          | 0
+ tentativa_login     | bloqueado_ate                      | timestamp without time zone | YES         |
+ tentativa_login     | atualizado_em                      | timestamp without time zone | NO          | now()
+ ticket              | id_ticket                          | integer                     | NO          |
+ ticket              | fk_usuario_id_usuario              | integer                     | NO          |
+ ticket              | assunto                            | character varying           | NO          |
+ ticket              | status                             | character varying           | NO          | 'TRIAGEM_INTELIGENTE'::character varying
+ ticket              | prioridade                         | character varying           | NO          | 'NORMAL'::character varying
+ ticket              | categoria                          | character varying           | YES         |
+ ticket              | criado_em                          | timestamp without time zone | NO          | now()
+ ticket              | atualizado_em                      | timestamp without time zone | NO          | now()
+ ticket_mensagem     | id_mensagem                        | integer                     | NO          |
+ ticket_mensagem     | fk_ticket_id_ticket                | integer                     | NO          |
+ ticket_mensagem     | autor                              | character varying           | NO          |
+ ticket_mensagem     | texto                              | text                        | NO          |
+ ticket_mensagem     | categoria                          | character varying           | YES         |
+ ticket_mensagem     | sugestoes                          | jsonb                       | NO          | '[]'::jsonb
+ ticket_mensagem     | criado_em                          | timestamp without time zone | NO          | now()
+ usuario             | id_usuario                         | integer                     | NO          |
+ usuario             | nome                               | character varying           | NO          |
+ usuario             | email                              | character varying           | NO          |
+ usuario             | senha                              | character varying           | NO          |
+ usuario             | telefone                           | character varying           | YES         |
+ usuario             | usuario_tipo                       | character varying           | NO          |
+ usuario             | funcao                             | character varying           | YES         |
+(172 linhas)
+
+ tabela  |             tgname             |                                                                                         pg_get_triggerdef
+---------+--------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ produto | trg_validar_produto_peca_unica | CREATE TRIGGER trg_validar_produto_peca_unica BEFORE UPDATE OF peca_unica ON public.produto FOR EACH ROW EXECUTE FUNCTION validar_produto_peca_unica()
+ estoque | trg_validar_estoque_peca_unica | CREATE TRIGGER trg_validar_estoque_peca_unica BEFORE INSERT OR UPDATE OF quantidade_disponivel, fk_produto_id_produto ON public.estoque FOR EACH ROW EXECUTE FUNCTION validar_estoque_peca_unica()
+(2 linhas)

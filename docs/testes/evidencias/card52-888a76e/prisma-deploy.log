@@ -1,0 +1,29 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "card52_prisma", schema "public" at "127.0.0.1:47652"
+
+6 migrations found in prisma/migrations
+
+Applying migration `20261108120000_init_database`
+Applying migration `20261115120000_suporte_exclusao_logica_produto`
+Applying migration `20261120140000_adicionar_campos_produto`
+Applying migration `20261120150000_adicionar_sku_produto`
+Applying migration `20261120160000_backfill_peso_not_null`
+Applying migration `20261202120000_fila_eventos_pedido`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261108120000_init_database/
+    └─ migration.sql
+  └─ 20261115120000_suporte_exclusao_logica_produto/
+    └─ migration.sql
+  └─ 20261120140000_adicionar_campos_produto/
+    └─ migration.sql
+  └─ 20261120150000_adicionar_sku_produto/
+    └─ migration.sql
+  └─ 20261120160000_backfill_peso_not_null/
+    └─ migration.sql
+  └─ 20261202120000_fila_eventos_pedido/
+    └─ migration.sql
+
+All migrations have been successfully applied.

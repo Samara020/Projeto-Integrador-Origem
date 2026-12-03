@@ -1,0 +1,92 @@
+
+## Tabelas somente na release bootstrap (3)
+fila_evento_pedido
+notificacao_pedido
+tentativa_login
+
+## Tabelas somente no inventário de produção (2)
+sessoes_invalidadas_usuario
+tokens_revogados
+
+## Colunas somente na release bootstrap (37)
+fila_evento_pedido.atualizado_em: ('timestamp without time zone', 'NO')
+fila_evento_pedido.criado_em: ('timestamp without time zone', 'NO')
+fila_evento_pedido.disponivel_em: ('timestamp without time zone', 'NO')
+fila_evento_pedido.evento_id: ('character varying', 'NO')
+fila_evento_pedido.falhou_em: ('timestamp without time zone', 'YES')
+fila_evento_pedido.fk_pedido_id_pedidos: ('integer', 'NO')
+fila_evento_pedido.id_evento: ('integer', 'NO')
+fila_evento_pedido.lock_expira_em: ('timestamp without time zone', 'YES')
+fila_evento_pedido.max_tentativas: ('integer', 'NO')
+fila_evento_pedido.payload: ('jsonb', 'NO')
+fila_evento_pedido.processado_em: ('timestamp without time zone', 'YES')
+fila_evento_pedido.reservado_em: ('timestamp without time zone', 'YES')
+fila_evento_pedido.reservado_por: ('character varying', 'YES')
+fila_evento_pedido.resultado_resumo: ('text', 'YES')
+fila_evento_pedido.status: ('character varying', 'NO')
+fila_evento_pedido.tentativas: ('integer', 'NO')
+fila_evento_pedido.tipo_evento: ('character varying', 'NO')
+fila_evento_pedido.ultimo_erro: ('text', 'YES')
+fila_evento_pedido.versao_payload: ('smallint', 'NO')
+notificacao_pedido.assunto: ('character varying', 'NO')
+notificacao_pedido.canal: ('character varying', 'NO')
+notificacao_pedido.destinatario_email: ('character varying', 'NO')
+notificacao_pedido.destinatario_tipo: ('character varying', 'NO')
+notificacao_pedido.enviada_em: ('timestamp without time zone', 'NO')
+notificacao_pedido.evento_id: ('character varying', 'NO')
+notificacao_pedido.fk_pedido_id_pedidos: ('integer', 'NO')
+notificacao_pedido.fk_usuario_id_usuario: ('integer', 'NO')
+notificacao_pedido.id_notificacao: ('integer', 'NO')
+notificacao_pedido.lida: ('boolean', 'NO')
+notificacao_pedido.mensagem: ('text', 'NO')
+notificacao_pedido.status: ('character varying', 'NO')
+pagamento.chave_idempotencia: ('character varying', 'YES')
+pagamento.motivo: ('text', 'YES')
+tentativa_login.atualizado_em: ('timestamp without time zone', 'NO')
+tentativa_login.bloqueado_ate: ('timestamp without time zone', 'YES')
+tentativa_login.email: ('character varying', 'NO')
+tentativa_login.tentativas: ('integer', 'NO')
+
+## Colunas somente no inventário de produção (5)
+sessoes_invalidadas_usuario.invalidado_ate: ('bigint', 'NO')
+sessoes_invalidadas_usuario.usuario_id: ('character varying', 'NO')
+sessoes_invalidadas_usuario.versao_sessao: ('integer', 'NO')
+tokens_revogados.expira_em: ('bigint', 'NO')
+tokens_revogados.token_hash: ('character varying', 'NO')
+
+## Colunas comuns com tipo básico ou nulidade diferentes (0)
+
+## Constraints somente na release bootstrap (25)
+fila_evento_pedido.ck_fila_evento_pedido_max_tentativas: c
+fila_evento_pedido.ck_fila_evento_pedido_status: c
+fila_evento_pedido.ck_fila_evento_pedido_tentativas: c
+fila_evento_pedido.ck_fila_evento_pedido_versao: c
+fila_evento_pedido.fk_fila_evento_pedido_pedido: f
+fila_evento_pedido.pk_fila_evento_pedido: p
+fila_evento_pedido.uq_fila_evento_pedido_evento_id: u
+notificacao_pedido.ck_notificacao_pedido_canal: c
+notificacao_pedido.ck_notificacao_pedido_destinatario_tipo: c
+notificacao_pedido.ck_notificacao_pedido_status: c
+notificacao_pedido.fk_notificacao_pedido_pedido: f
+notificacao_pedido.fk_notificacao_pedido_usuario: f
+notificacao_pedido.pk_notificacao_pedido: p
+notificacao_pedido.uq_notificacao_pedido_evento_destinatario: u
+pedido.ck_pedido_valor_frete: c
+personalizacao.ck_personalizacao_prazo: c
+personalizacao.ck_personalizacao_preco: c
+produto.ck_produto_capacidade_producao: c
+produto.ck_produto_coerencia_peca_unica: c
+produto.ck_produto_modalidade: c
+produto.ck_produto_peso: c
+produto.ck_produto_prazo_producao: c
+produto.ck_produto_status_validacao: c
+tentativa_login.tentativa_login_pkey: p
+usuario.ck_usuario_tipo: c
+
+## Constraints somente no inventário de produção (2)
+sessoes_invalidadas_usuario.sessoes_invalidadas_usuario_pkey: p
+tokens_revogados.tokens_revogados_pkey: p
+
+## Constraints comuns com tipos diferentes (0)
+
+NOTA: nomes e tipos não comprovam definição, validação ou equivalência.

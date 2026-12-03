@@ -2,7 +2,13 @@
 import { sign, verify, type JwtPayload } from "jsonwebtoken";
 import { enviarEmail } from "../lib/email";
 import { gerarToken } from "../lib/jwt";
-import { invalidarSessoesUsuario, obterVersaoSessaoUsuario, revogarToken, tokenFoiRevogado } from "../lib/revogacao-token";
+import {
+  invalidarSessoesUsuario,
+  obterVersaoSessaoUsuario,
+  revogarToken,
+  tokenFoiRevogado,
+  type ClienteSql,
+} from "../lib/revogacao-token";
 import { ErroApp } from "../middleware/error";
 import { recuperacaoRepository } from "../repositories/recuperacao.repository";
 import { tentativaLoginRepository } from "../repositories/tentativa-login.repository";
@@ -35,8 +41,8 @@ type UsuarioSessao = {
  * Emite o token de acesso com a versão de sessão atual (`sv`), para que uma
  * troca de senha posterior invalide este token. Usado no cadastro e no login.
  */
-async function emitirSessao(usuario: UsuarioSessao) {
-  const sv = await obterVersaoSessaoUsuario(String(usuario.id));
+async function emitirSessao(usuario: UsuarioSessao, cliente?: ClienteSql) {
+  const sv = await obterVersaoSessaoUsuario(String(usuario.id), cliente);
   const token = gerarToken({
     id: String(usuario.id),
     email: usuario.email,
@@ -104,21 +110,22 @@ export const authService = {
 
     const senhaHash = await bcrypt.hash(dados.senha, RODADAS_HASH);
 
-    const usuario = await usuarioRepository.criar({
-      nome: dados.nome.trim(),
-      email: emailNormalizado,
-      senha: senhaHash,
-      papel: dados.papel,
-    });
-
-    return {
-      id: usuario.id,
-      nome: usuario.nome,
-      email: usuario.email,
-      papel: usuario.usuarioTipo,
-      criadoEm: new Date().toISOString(),
-      ...(await emitirSessao(usuario)),
-    };
+    return usuarioRepository.criarEmTransacao(
+      {
+        nome: dados.nome.trim(),
+        email: emailNormalizado,
+        senha: senhaHash,
+        papel: dados.papel,
+      },
+      async (usuario, tx) => ({
+        id: usuario.id,
+        nome: usuario.nome,
+        email: usuario.email,
+        papel: usuario.usuarioTipo,
+        criadoEm: new Date().toISOString(),
+        ...(await emitirSessao(usuario, tx)),
+      })
+    );
   },
 
   async login(dados: { email: string; senha: string }) {

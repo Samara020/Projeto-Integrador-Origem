@@ -1,0 +1,14 @@
+BEGIN
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS inserção válida e JOIN
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS duplicidade SQLSTATE 23505
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS FK SQLSTATE 23503
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS NOT NULL SQLSTATE 23502
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS CHECK SQLSTATE 23514
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS DELETE NO ACTION SQLSTATE 23503
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS UPDATE NO ACTION SQLSTATE 23503
+psql:/tmp/opencode/card52-evidencias/casos.sql:47: NOTICE:  PASS UPDATE e DELETE consistentes
+DO
+INSERT 0 1
+ROLLBACK
+psql:/tmp/opencode/card52-evidencias/casos.sql:53: NOTICE:  PASS rollback
+DO

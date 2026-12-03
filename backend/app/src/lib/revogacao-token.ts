@@ -1,7 +1,15 @@
 import { createHash } from "crypto";
 import prisma from "./prisma";
 
+export interface ClienteSql {
+  $queryRawUnsafe<T = unknown>(query: string, ...values: unknown[]): Promise<T>;
+}
+
 let tabelasInicializadas = false;
+
+export function resetarCacheTabelasRevogacao(): void {
+  tabelasInicializadas = false;
+}
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -9,25 +17,58 @@ function hashToken(token: string): string {
 
 async function garantirTabelas(): Promise<void> {
   if (tabelasInicializadas) return;
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS tokens_revogados (
-      token_hash VARCHAR(64) PRIMARY KEY,
-      expira_em BIGINT NOT NULL
-    )
+
+  // Verifica primeiro no catálogo de leitura para evitar DDL em runtime quando
+  // as tabelas já foram criadas por migração (ex.: papel sem CREATE no schema public).
+  const estado = await prisma.$queryRawUnsafe<
+    {
+      tokens_existe: boolean;
+      sessoes_existe: boolean;
+      coluna_versao_existe: boolean;
+    }[]
+  >(`
+    SELECT
+      to_regclass('tokens_revogados') IS NOT NULL AS tokens_existe,
+      to_regclass('sessoes_invalidadas_usuario') IS NOT NULL AS sessoes_existe,
+      EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'sessoes_invalidadas_usuario'
+          AND column_name = 'versao_sessao'
+      ) AS coluna_versao_existe
   `);
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS sessoes_invalidadas_usuario (
-      usuario_id VARCHAR(64) PRIMARY KEY,
-      invalidado_ate BIGINT NOT NULL,
-      versao_sessao INTEGER NOT NULL DEFAULT 1
-    )
-  `);
-  try {
+
+  const { tokens_existe, sessoes_existe, coluna_versao_existe } = estado[0] ?? {
+    tokens_existe: false,
+    sessoes_existe: false,
+    coluna_versao_existe: false,
+  };
+
+  if (!tokens_existe) {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS tokens_revogados (
+        token_hash VARCHAR(64) PRIMARY KEY,
+        expira_em BIGINT NOT NULL
+      )
+    `);
+  }
+
+  if (!sessoes_existe) {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS sessoes_invalidadas_usuario (
+        usuario_id VARCHAR(64) PRIMARY KEY,
+        invalidado_ate BIGINT NOT NULL,
+        versao_sessao INTEGER NOT NULL DEFAULT 1
+      )
+    `);
+  } else if (!coluna_versao_existe) {
     await prisma.$executeRawUnsafe(`
       ALTER TABLE sessoes_invalidadas_usuario
       ADD COLUMN IF NOT EXISTS versao_sessao INTEGER NOT NULL DEFAULT 1
     `);
-  } catch {}
+  }
+
   tabelasInicializadas = true;
 }
 
@@ -73,9 +114,12 @@ export async function tokenFoiRevogado(token: string): Promise<boolean> {
   return true;
 }
 
-export async function obterVersaoSessaoUsuario(usuarioId: string): Promise<number> {
+export async function obterVersaoSessaoUsuario(
+  usuarioId: string,
+  cliente: ClienteSql = prisma
+): Promise<number> {
   await garantirTabelas();
-  const registros = await prisma.$queryRawUnsafe<{ versao_sessao?: number | bigint }[]>(
+  const registros = await cliente.$queryRawUnsafe<{ versao_sessao?: number | bigint }[]>(
     `SELECT versao_sessao FROM sessoes_invalidadas_usuario WHERE usuario_id = $1 LIMIT 1`,
     String(usuarioId)
   );

@@ -1,0 +1,305 @@
+coluna|avaliacao|comentario|YES|text
+coluna|avaliacao|data_avaliacao|NO|timestamp without time zone
+coluna|avaliacao|fk_produto_id_produto|NO|integer
+coluna|avaliacao|fk_usuario_id_usuario|NO|integer
+coluna|avaliacao|id_avaliacao|NO|integer
+coluna|avaliacao|moderada_em|YES|timestamp without time zone
+coluna|avaliacao|motivo|YES|character varying
+coluna|avaliacao|nota|NO|smallint
+coluna|avaliacao|sinalizada_em|YES|timestamp without time zone
+coluna|avaliacao|status|NO|character varying
+coluna|carrinho|data_criacao|NO|timestamp without time zone
+coluna|carrinho|fk_usuario_id_usuario|NO|integer
+coluna|carrinho|id_carrinho|NO|integer
+coluna|carrinho|status|NO|character varying
+coluna|categoria|descricao|YES|text
+coluna|categoria|id_categoria|NO|integer
+coluna|categoria|nome|NO|character varying
+coluna|endereco_de_entrega|bairro|NO|character varying
+coluna|endereco_de_entrega|cidade|NO|character varying
+coluna|endereco_de_entrega|cpf|NO|character
+coluna|endereco_de_entrega|id_endereco|NO|integer
+coluna|endereco_de_entrega|logradouro|NO|character varying
+coluna|estoque|fk_produto_id_produto|NO|integer
+coluna|estoque|id_estoque|NO|integer
+coluna|estoque|ponto_reposicao|NO|integer
+coluna|estoque|quantidade_disponivel|NO|integer
+coluna|fila_evento_pedido|atualizado_em|NO|timestamp without time zone
+coluna|fila_evento_pedido|criado_em|NO|timestamp without time zone
+coluna|fila_evento_pedido|disponivel_em|NO|timestamp without time zone
+coluna|fila_evento_pedido|evento_id|NO|character varying
+coluna|fila_evento_pedido|falhou_em|YES|timestamp without time zone
+coluna|fila_evento_pedido|fk_pedido_id_pedidos|NO|integer
+coluna|fila_evento_pedido|id_evento|NO|integer
+coluna|fila_evento_pedido|lock_expira_em|YES|timestamp without time zone
+coluna|fila_evento_pedido|max_tentativas|NO|integer
+coluna|fila_evento_pedido|payload|NO|jsonb
+coluna|fila_evento_pedido|processado_em|YES|timestamp without time zone
+coluna|fila_evento_pedido|reservado_em|YES|timestamp without time zone
+coluna|fila_evento_pedido|reservado_por|YES|character varying
+coluna|fila_evento_pedido|resultado_resumo|YES|text
+coluna|fila_evento_pedido|status|NO|character varying
+coluna|fila_evento_pedido|tentativas|NO|integer
+coluna|fila_evento_pedido|tipo_evento|NO|character varying
+coluna|fila_evento_pedido|ultimo_erro|YES|text
+coluna|fila_evento_pedido|versao_payload|NO|smallint
+coluna|historico_pedido|data|NO|timestamp without time zone
+coluna|historico_pedido|fk_pedido_id_pedidos|NO|integer
+coluna|historico_pedido|id_historico|NO|integer
+coluna|historico_pedido|observacao|YES|text
+coluna|historico_pedido|status|NO|character varying
+coluna|imagem|fk_produto_id_produto|NO|integer
+coluna|imagem|id_imagem|NO|integer
+coluna|imagem|url|NO|text
+coluna|item_carrinho|fk_carrinho_id_carrinho|NO|integer
+coluna|item_carrinho|fk_produto_id_produto|NO|integer
+coluna|item_carrinho|numero_item|NO|integer
+coluna|item_carrinho|preco_unitario|NO|numeric
+coluna|item_carrinho|quantidade|NO|integer
+coluna|item_pedido|fk_pedido_id_pedidos|NO|integer
+coluna|item_pedido|fk_produto_id_produto|NO|integer
+coluna|item_pedido|numero_item|NO|integer
+coluna|item_pedido|preco_unitario|NO|numeric
+coluna|item_pedido|quantidade|NO|integer
+coluna|item_pedido|subtotal|NO|numeric
+coluna|loja|certificacoes|NO|jsonb
+coluna|loja|configuracao_envio|YES|jsonb
+coluna|loja|dados_bancarios|YES|character varying
+coluna|loja|descricao|YES|text
+coluna|loja|fk_usuario_id_usuario|NO|integer
+coluna|loja|foto|YES|text
+coluna|loja|foto_capa|YES|text
+coluna|loja|id_loja|NO|integer
+coluna|loja|nome|NO|character varying
+coluna|loja|redes_sociais|YES|character varying
+coluna|loja|regiao|YES|character varying
+coluna|loja|tecnicas|NO|jsonb
+coluna|notificacao_pedido|assunto|NO|character varying
+coluna|notificacao_pedido|canal|NO|character varying
+coluna|notificacao_pedido|destinatario_email|NO|character varying
+coluna|notificacao_pedido|destinatario_tipo|NO|character varying
+coluna|notificacao_pedido|enviada_em|NO|timestamp without time zone
+coluna|notificacao_pedido|evento_id|NO|character varying
+coluna|notificacao_pedido|fk_pedido_id_pedidos|NO|integer
+coluna|notificacao_pedido|fk_usuario_id_usuario|NO|integer
+coluna|notificacao_pedido|id_notificacao|NO|integer
+coluna|notificacao_pedido|lida|NO|boolean
+coluna|notificacao_pedido|mensagem|NO|text
+coluna|notificacao_pedido|status|NO|character varying
+coluna|pagamento|chave_idempotencia|YES|character varying
+coluna|pagamento|data|NO|timestamp without time zone
+coluna|pagamento|fk_pedido_id_pedidos|NO|integer
+coluna|pagamento|forma_pagamento|NO|character varying
+coluna|pagamento|id_pagamento|NO|integer
+coluna|pagamento|motivo|YES|text
+coluna|pagamento|status|NO|character varying
+coluna|pagamento|valor|NO|numeric
+coluna|pedido|data|NO|timestamp without time zone
+coluna|pedido|fk_endereco_de_entrega_id_endereco|NO|integer
+coluna|pedido|fk_usuario_id_usuario|NO|integer
+coluna|pedido|id_pedidos|NO|integer
+coluna|pedido|status|NO|character varying
+coluna|pedido|valor_frete|NO|numeric
+coluna|personalizacao|cor|YES|character varying
+coluna|personalizacao|criado_em|NO|timestamp without time zone
+coluna|personalizacao|detalhes|YES|text
+coluna|personalizacao|fk_produto_id_produto|NO|integer
+coluna|personalizacao|fk_usuario_id_usuario|NO|integer
+coluna|personalizacao|id_personalizacao|NO|integer
+coluna|personalizacao|inscricao|YES|character varying
+coluna|personalizacao|mensagem|NO|text
+coluna|personalizacao|prazo_adicional_dias|NO|integer
+coluna|personalizacao|preco_adicional|NO|numeric
+coluna|personalizacao|status|NO|character varying
+coluna|personalizacao|tamanho|YES|character varying
+coluna|produto|capacidade_producao|YES|integer
+coluna|produto|certificado|YES|text
+coluna|produto|decidido_em|YES|timestamp without time zone
+coluna|produto|decidido_por_id|YES|integer
+coluna|produto|descricao|YES|text
+coluna|produto|dimensoes|YES|text
+coluna|produto|enviado_em|YES|timestamp without time zone
+coluna|produto|excluido|NO|boolean
+coluna|produto|fk_categoria_id_categoria|NO|integer
+coluna|produto|fk_loja_id_loja|NO|integer
+coluna|produto|id_produto|NO|integer
+coluna|produto|informacoes_origem|YES|text
+coluna|produto|justificativa_validacao|YES|text
+coluna|produto|material|YES|text
+coluna|produto|modalidade_producao|NO|character varying
+coluna|produto|nome|NO|character varying
+coluna|produto|origem|NO|character varying
+coluna|produto|pausado|NO|boolean
+coluna|produto|peca_unica|NO|boolean
+coluna|produto|peso|NO|numeric
+coluna|produto|prazo_producao_dias|YES|integer
+coluna|produto|preco|NO|numeric
+coluna|produto|selo_ativo|NO|boolean
+coluna|produto|sku|YES|text
+coluna|produto|status_validacao|NO|character varying
+coluna|produto|tecnica|NO|character varying
+coluna|recuperacao_senha|criado_em|NO|timestamp without time zone
+coluna|recuperacao_senha|expira_em|NO|timestamp without time zone
+coluna|recuperacao_senha|fk_usuario_id_usuario|NO|integer
+coluna|recuperacao_senha|id_recuperacao|NO|integer
+coluna|recuperacao_senha|token_hash|NO|character
+coluna|recuperacao_senha|usado_em|YES|timestamp without time zone
+coluna|tentativa_login|atualizado_em|NO|timestamp without time zone
+coluna|tentativa_login|bloqueado_ate|YES|timestamp without time zone
+coluna|tentativa_login|email|NO|character varying
+coluna|tentativa_login|tentativas|NO|integer
+coluna|ticket|assunto|NO|character varying
+coluna|ticket|atualizado_em|NO|timestamp without time zone
+coluna|ticket|categoria|YES|character varying
+coluna|ticket|criado_em|NO|timestamp without time zone
+coluna|ticket|fk_usuario_id_usuario|NO|integer
+coluna|ticket|id_ticket|NO|integer
+coluna|ticket|prioridade|NO|character varying
+coluna|ticket|status|NO|character varying
+coluna|ticket_mensagem|autor|NO|character varying
+coluna|ticket_mensagem|categoria|YES|character varying
+coluna|ticket_mensagem|criado_em|NO|timestamp without time zone
+coluna|ticket_mensagem|fk_ticket_id_ticket|NO|integer
+coluna|ticket_mensagem|id_mensagem|NO|integer
+coluna|ticket_mensagem|sugestoes|NO|jsonb
+coluna|ticket_mensagem|texto|NO|text
+coluna|usuario|email|NO|character varying
+coluna|usuario|funcao|YES|character varying
+coluna|usuario|id_usuario|NO|integer
+coluna|usuario|nome|NO|character varying
+coluna|usuario|senha|NO|character varying
+coluna|usuario|telefone|YES|character varying
+coluna|usuario|usuario_tipo|NO|character varying
+constraint|avaliacao|ck_avaliacao_nota|c|CHECK (((nota >= 1) AND (nota <= 5)))
+constraint|avaliacao|fk_avaliacao_produto|f|FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+constraint|avaliacao|fk_avaliacao_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|avaliacao|pk_avaliacao|p|PRIMARY KEY (id_avaliacao)
+constraint|carrinho|fk_carrinho_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|carrinho|pk_carrinho|p|PRIMARY KEY (id_carrinho)
+constraint|carrinho|uq_carrinho_usuario|u|UNIQUE (fk_usuario_id_usuario)
+constraint|categoria|pk_categoria|p|PRIMARY KEY (id_categoria)
+constraint|endereco_de_entrega|endereco_de_entrega_cpf_check|c|CHECK ((cpf ~ '^[0-9]{11}$'::text))
+constraint|endereco_de_entrega|pk_endereco_de_entrega|p|PRIMARY KEY (id_endereco)
+constraint|estoque|ck_estoque_quantidade|c|CHECK ((quantidade_disponivel >= 0))
+constraint|estoque|ck_estoque_reposicao|c|CHECK ((ponto_reposicao >= 0))
+constraint|estoque|fk_estoque_produto|f|FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+constraint|estoque|pk_estoque|p|PRIMARY KEY (id_estoque)
+constraint|estoque|uq_estoque_produto|u|UNIQUE (fk_produto_id_produto)
+constraint|fila_evento_pedido|ck_fila_evento_pedido_max_tentativas|c|CHECK ((max_tentativas >= 1))
+constraint|fila_evento_pedido|ck_fila_evento_pedido_status|c|CHECK (((status)::text = ANY ((ARRAY['PENDENTE'::character varying, 'PROCESSANDO'::character varying, 'CONCLUIDO'::character varying, 'FALHOU'::character varying])::text[])))
+constraint|fila_evento_pedido|ck_fila_evento_pedido_tentativas|c|CHECK ((tentativas >= 0))
+constraint|fila_evento_pedido|ck_fila_evento_pedido_versao|c|CHECK ((versao_payload >= 1))
+constraint|fila_evento_pedido|fk_fila_evento_pedido_pedido|f|FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+constraint|fila_evento_pedido|pk_fila_evento_pedido|p|PRIMARY KEY (id_evento)
+constraint|fila_evento_pedido|uq_fila_evento_pedido_evento_id|u|UNIQUE (evento_id)
+constraint|historico_pedido|fk_historico_pedido|f|FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+constraint|historico_pedido|pk_historico_pedido|p|PRIMARY KEY (id_historico)
+constraint|imagem|fk_imagem_produto|f|FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+constraint|imagem|pk_imagem|p|PRIMARY KEY (id_imagem)
+constraint|item_carrinho|ck_item_carrinho_preco|c|CHECK ((preco_unitario >= (0)::numeric))
+constraint|item_carrinho|ck_item_carrinho_quantidade|c|CHECK ((quantidade > 0))
+constraint|item_carrinho|fk_item_carrinho_carrinho|f|FOREIGN KEY (fk_carrinho_id_carrinho) REFERENCES carrinho(id_carrinho)
+constraint|item_carrinho|fk_item_carrinho_produto|f|FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+constraint|item_carrinho|pk_item_carrinho|p|PRIMARY KEY (fk_carrinho_id_carrinho, numero_item)
+constraint|item_pedido|ck_item_pedido_preco|c|CHECK ((preco_unitario >= (0)::numeric))
+constraint|item_pedido|ck_item_pedido_quantidade|c|CHECK ((quantidade > 0))
+constraint|item_pedido|ck_item_pedido_subtotal|c|CHECK ((subtotal = (preco_unitario * (quantidade)::numeric)))
+constraint|item_pedido|fk_item_pedido_pedido|f|FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+constraint|item_pedido|fk_item_pedido_produto|f|FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+constraint|item_pedido|pk_item_pedido|p|PRIMARY KEY (fk_pedido_id_pedidos, numero_item)
+constraint|loja|fk_loja_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|loja|pk_loja|p|PRIMARY KEY (id_loja)
+constraint|notificacao_pedido|ck_notificacao_pedido_canal|c|CHECK (((canal)::text = 'IN_APP'::text))
+constraint|notificacao_pedido|ck_notificacao_pedido_destinatario_tipo|c|CHECK (((destinatario_tipo)::text = ANY ((ARRAY['COMPRADOR'::character varying, 'ARTESAO'::character varying])::text[])))
+constraint|notificacao_pedido|ck_notificacao_pedido_status|c|CHECK (((status)::text = 'DISPONIVEL'::text))
+constraint|notificacao_pedido|fk_notificacao_pedido_pedido|f|FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+constraint|notificacao_pedido|fk_notificacao_pedido_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|notificacao_pedido|pk_notificacao_pedido|p|PRIMARY KEY (id_notificacao)
+constraint|notificacao_pedido|uq_notificacao_pedido_evento_destinatario|u|UNIQUE (evento_id, destinatario_tipo, destinatario_email)
+constraint|pagamento|ck_pagamento_valor|c|CHECK ((valor >= (0)::numeric))
+constraint|pagamento|fk_pagamento_pedido|f|FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+constraint|pagamento|pk_pagamento|p|PRIMARY KEY (id_pagamento)
+constraint|pedido|ck_pedido_valor_frete|c|CHECK ((valor_frete >= (0)::numeric))
+constraint|pedido|fk_pedido_endereco|f|FOREIGN KEY (fk_endereco_de_entrega_id_endereco) REFERENCES endereco_de_entrega(id_endereco)
+constraint|pedido|fk_pedido_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|pedido|pk_pedido|p|PRIMARY KEY (id_pedidos)
+constraint|personalizacao|ck_personalizacao_prazo|c|CHECK ((prazo_adicional_dias >= 0))
+constraint|personalizacao|ck_personalizacao_preco|c|CHECK ((preco_adicional >= (0)::numeric))
+constraint|personalizacao|fk_personalizacao_produto|f|FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+constraint|personalizacao|fk_personalizacao_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|personalizacao|pk_personalizacao|p|PRIMARY KEY (id_personalizacao)
+constraint|produto|ck_produto_capacidade_producao|c|CHECK ((capacidade_producao >= 0))
+constraint|produto|ck_produto_coerencia_peca_unica|c|CHECK ((peca_unica = ((modalidade_producao)::text = 'PECA_UNICA'::text)))
+constraint|produto|ck_produto_modalidade|c|CHECK (((modalidade_producao)::text = ANY ((ARRAY['PECA_UNICA'::character varying, 'PRONTA_ENTREGA'::character varying, 'SOB_ENCOMENDA'::character varying])::text[])))
+constraint|produto|ck_produto_peso|c|CHECK ((peso >= (0)::numeric))
+constraint|produto|ck_produto_prazo_producao|c|CHECK ((prazo_producao_dias >= 0))
+constraint|produto|ck_produto_preco|c|CHECK ((preco >= (0)::numeric))
+constraint|produto|ck_produto_status_validacao|c|CHECK (((status_validacao)::text = ANY ((ARRAY['PENDENTE'::character varying, 'APROVADA'::character varying, 'REPROVADA'::character varying])::text[])))
+constraint|produto|fk_produto_categoria|f|FOREIGN KEY (fk_categoria_id_categoria) REFERENCES categoria(id_categoria)
+constraint|produto|fk_produto_loja|f|FOREIGN KEY (fk_loja_id_loja) REFERENCES loja(id_loja)
+constraint|produto|pk_produto|p|PRIMARY KEY (id_produto)
+constraint|produto|produto_decidido_por_id_fkey|f|FOREIGN KEY (decidido_por_id) REFERENCES usuario(id_usuario)
+constraint|recuperacao_senha|fk_recuperacao_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|recuperacao_senha|pk_recuperacao_senha|p|PRIMARY KEY (id_recuperacao)
+constraint|recuperacao_senha|uq_recuperacao_token|u|UNIQUE (token_hash)
+constraint|tentativa_login|tentativa_login_pkey|p|PRIMARY KEY (email)
+constraint|ticket|fk_ticket_usuario|f|FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+constraint|ticket|pk_ticket|p|PRIMARY KEY (id_ticket)
+constraint|ticket_mensagem|fk_ticket_mensagem_ticket|f|FOREIGN KEY (fk_ticket_id_ticket) REFERENCES ticket(id_ticket) ON DELETE CASCADE
+constraint|ticket_mensagem|pk_ticket_mensagem|p|PRIMARY KEY (id_mensagem)
+constraint|usuario|ck_usuario_tipo|c|CHECK (((usuario_tipo)::text = ANY ((ARRAY['COMPRADOR'::character varying, 'ARTESAO'::character varying, 'ADMINISTRADOR'::character varying])::text[])))
+constraint|usuario|pk_usuario|p|PRIMARY KEY (id_usuario)
+constraint|usuario|uq_usuario_email|u|UNIQUE (email)
+indice|avaliacao|idx_avaliacao_fila_moderacao_data||CREATE INDEX idx_avaliacao_fila_moderacao_data ON public.avaliacao USING btree (data_avaliacao DESC) WHERE ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+indice|avaliacao|idx_avaliacao_produto||CREATE INDEX idx_avaliacao_produto ON public.avaliacao USING btree (fk_produto_id_produto)
+indice|avaliacao|idx_avaliacao_usuario||CREATE INDEX idx_avaliacao_usuario ON public.avaliacao USING btree (fk_usuario_id_usuario)
+indice|avaliacao|pk_avaliacao||CREATE UNIQUE INDEX pk_avaliacao ON public.avaliacao USING btree (id_avaliacao)
+indice|carrinho|pk_carrinho||CREATE UNIQUE INDEX pk_carrinho ON public.carrinho USING btree (id_carrinho)
+indice|carrinho|uq_carrinho_usuario||CREATE UNIQUE INDEX uq_carrinho_usuario ON public.carrinho USING btree (fk_usuario_id_usuario)
+indice|categoria|pk_categoria||CREATE UNIQUE INDEX pk_categoria ON public.categoria USING btree (id_categoria)
+indice|endereco_de_entrega|pk_endereco_de_entrega||CREATE UNIQUE INDEX pk_endereco_de_entrega ON public.endereco_de_entrega USING btree (id_endereco)
+indice|estoque|pk_estoque||CREATE UNIQUE INDEX pk_estoque ON public.estoque USING btree (id_estoque)
+indice|estoque|uq_estoque_produto||CREATE UNIQUE INDEX uq_estoque_produto ON public.estoque USING btree (fk_produto_id_produto)
+indice|fila_evento_pedido|idx_fila_evento_pedido_lock||CREATE INDEX idx_fila_evento_pedido_lock ON public.fila_evento_pedido USING btree (status, lock_expira_em) WHERE ((status)::text = 'PROCESSANDO'::text)
+indice|fila_evento_pedido|idx_fila_evento_pedido_pedido||CREATE INDEX idx_fila_evento_pedido_pedido ON public.fila_evento_pedido USING btree (fk_pedido_id_pedidos)
+indice|fila_evento_pedido|idx_fila_evento_pedido_pendentes||CREATE INDEX idx_fila_evento_pedido_pendentes ON public.fila_evento_pedido USING btree (status, disponivel_em, id_evento)
+indice|fila_evento_pedido|pk_fila_evento_pedido||CREATE UNIQUE INDEX pk_fila_evento_pedido ON public.fila_evento_pedido USING btree (id_evento)
+indice|fila_evento_pedido|uq_fila_evento_pedido_evento_id||CREATE UNIQUE INDEX uq_fila_evento_pedido_evento_id ON public.fila_evento_pedido USING btree (evento_id)
+indice|historico_pedido|idx_historico_pedido||CREATE INDEX idx_historico_pedido ON public.historico_pedido USING btree (fk_pedido_id_pedidos)
+indice|historico_pedido|pk_historico_pedido||CREATE UNIQUE INDEX pk_historico_pedido ON public.historico_pedido USING btree (id_historico)
+indice|imagem|idx_imagem_produto||CREATE INDEX idx_imagem_produto ON public.imagem USING btree (fk_produto_id_produto)
+indice|imagem|pk_imagem||CREATE UNIQUE INDEX pk_imagem ON public.imagem USING btree (id_imagem)
+indice|item_carrinho|idx_item_carrinho_produto||CREATE INDEX idx_item_carrinho_produto ON public.item_carrinho USING btree (fk_produto_id_produto)
+indice|item_carrinho|pk_item_carrinho||CREATE UNIQUE INDEX pk_item_carrinho ON public.item_carrinho USING btree (fk_carrinho_id_carrinho, numero_item)
+indice|item_pedido|idx_item_pedido_produto||CREATE INDEX idx_item_pedido_produto ON public.item_pedido USING btree (fk_produto_id_produto)
+indice|item_pedido|pk_item_pedido||CREATE UNIQUE INDEX pk_item_pedido ON public.item_pedido USING btree (fk_pedido_id_pedidos, numero_item)
+indice|loja|idx_loja_usuario||CREATE INDEX idx_loja_usuario ON public.loja USING btree (fk_usuario_id_usuario)
+indice|loja|pk_loja||CREATE UNIQUE INDEX pk_loja ON public.loja USING btree (id_loja)
+indice|notificacao_pedido|idx_notificacao_pedido_pedido||CREATE INDEX idx_notificacao_pedido_pedido ON public.notificacao_pedido USING btree (fk_pedido_id_pedidos)
+indice|notificacao_pedido|idx_notificacao_pedido_usuario||CREATE INDEX idx_notificacao_pedido_usuario ON public.notificacao_pedido USING btree (fk_usuario_id_usuario, enviada_em DESC)
+indice|notificacao_pedido|pk_notificacao_pedido||CREATE UNIQUE INDEX pk_notificacao_pedido ON public.notificacao_pedido USING btree (id_notificacao)
+indice|notificacao_pedido|uq_notificacao_pedido_evento_destinatario||CREATE UNIQUE INDEX uq_notificacao_pedido_evento_destinatario ON public.notificacao_pedido USING btree (evento_id, destinatario_tipo, destinatario_email)
+indice|pagamento|idx_pagamento_pedido||CREATE INDEX idx_pagamento_pedido ON public.pagamento USING btree (fk_pedido_id_pedidos)
+indice|pagamento|pk_pagamento||CREATE UNIQUE INDEX pk_pagamento ON public.pagamento USING btree (id_pagamento)
+indice|pagamento|uq_pagamento_chave_idempotencia||CREATE UNIQUE INDEX uq_pagamento_chave_idempotencia ON public.pagamento USING btree (chave_idempotencia)
+indice|pedido|idx_pedido_endereco||CREATE INDEX idx_pedido_endereco ON public.pedido USING btree (fk_endereco_de_entrega_id_endereco)
+indice|pedido|idx_pedido_usuario||CREATE INDEX idx_pedido_usuario ON public.pedido USING btree (fk_usuario_id_usuario)
+indice|pedido|pk_pedido||CREATE UNIQUE INDEX pk_pedido ON public.pedido USING btree (id_pedidos)
+indice|personalizacao|idx_personalizacao_produto||CREATE INDEX idx_personalizacao_produto ON public.personalizacao USING btree (fk_produto_id_produto)
+indice|personalizacao|idx_personalizacao_usuario||CREATE INDEX idx_personalizacao_usuario ON public.personalizacao USING btree (fk_usuario_id_usuario)
+indice|personalizacao|pk_personalizacao||CREATE UNIQUE INDEX pk_personalizacao ON public.personalizacao USING btree (id_personalizacao)
+indice|produto|idx_produto_categoria||CREATE INDEX idx_produto_categoria ON public.produto USING btree (fk_categoria_id_categoria)
+indice|produto|idx_produto_loja||CREATE INDEX idx_produto_loja ON public.produto USING btree (fk_loja_id_loja)
+indice|produto|idx_produto_pendente_validacao||CREATE INDEX idx_produto_pendente_validacao ON public.produto USING btree (id_produto) WHERE (((status_validacao)::text = 'PENDENTE'::text) AND (NOT excluido))
+indice|produto|idx_produto_visibilidade||CREATE INDEX idx_produto_visibilidade ON public.produto USING btree (fk_loja_id_loja, excluido, pausado)
+indice|produto|pk_produto||CREATE UNIQUE INDEX pk_produto ON public.produto USING btree (id_produto)
+indice|recuperacao_senha|idx_recuperacao_usuario||CREATE INDEX idx_recuperacao_usuario ON public.recuperacao_senha USING btree (fk_usuario_id_usuario)
+indice|recuperacao_senha|pk_recuperacao_senha||CREATE UNIQUE INDEX pk_recuperacao_senha ON public.recuperacao_senha USING btree (id_recuperacao)
+indice|recuperacao_senha|uq_recuperacao_token||CREATE UNIQUE INDEX uq_recuperacao_token ON public.recuperacao_senha USING btree (token_hash)
+indice|tentativa_login|tentativa_login_pkey||CREATE UNIQUE INDEX tentativa_login_pkey ON public.tentativa_login USING btree (email)
+indice|ticket|idx_ticket_usuario||CREATE INDEX idx_ticket_usuario ON public.ticket USING btree (fk_usuario_id_usuario)
+indice|ticket|pk_ticket||CREATE UNIQUE INDEX pk_ticket ON public.ticket USING btree (id_ticket)
+indice|ticket_mensagem|idx_ticket_mensagem_ticket||CREATE INDEX idx_ticket_mensagem_ticket ON public.ticket_mensagem USING btree (fk_ticket_id_ticket)
+indice|ticket_mensagem|pk_ticket_mensagem||CREATE UNIQUE INDEX pk_ticket_mensagem ON public.ticket_mensagem USING btree (id_mensagem)
+indice|usuario|pk_usuario||CREATE UNIQUE INDEX pk_usuario ON public.usuario USING btree (id_usuario)
+indice|usuario|uq_usuario_email||CREATE UNIQUE INDEX uq_usuario_email ON public.usuario USING btree (email)

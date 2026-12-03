@@ -1,0 +1,342 @@
+          conrelid           |                  conname                  | contype | convalidated |                                                                              pg_get_constraintdef
+-----------------------------+-------------------------------------------+---------+--------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ usuario                     | ck_usuario_tipo                           | c       | t            | CHECK (((usuario_tipo)::text = ANY ((ARRAY['COMPRADOR'::character varying, 'ARTESAO'::character varying, 'ADMINISTRADOR'::character varying])::text[])))
+ usuario                     | pk_usuario                                | p       | t            | PRIMARY KEY (id_usuario)
+ usuario                     | uq_usuario_email                          | u       | t            | UNIQUE (email)
+ categoria                   | pk_categoria                              | p       | t            | PRIMARY KEY (id_categoria)
+ loja                        | fk_loja_usuario                           | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ loja                        | pk_loja                                   | p       | t            | PRIMARY KEY (id_loja)
+ endereco_de_entrega         | endereco_de_entrega_cpf_check             | c       | t            | CHECK ((cpf ~ '^[0-9]{11}$'::text))
+ endereco_de_entrega         | pk_endereco_de_entrega                    | p       | t            | PRIMARY KEY (id_endereco)
+ produto                     | ck_produto_capacidade_producao            | c       | t            | CHECK ((capacidade_producao >= 0))
+ produto                     | ck_produto_coerencia_peca_unica           | c       | t            | CHECK ((peca_unica = ((modalidade_producao)::text = 'PECA_UNICA'::text)))
+ produto                     | ck_produto_modalidade                     | c       | t            | CHECK (((modalidade_producao)::text = ANY ((ARRAY['PECA_UNICA'::character varying, 'PRONTA_ENTREGA'::character varying, 'SOB_ENCOMENDA'::character varying])::text[])))
+ produto                     | ck_produto_peso                           | c       | t            | CHECK ((peso >= (0)::numeric))
+ produto                     | ck_produto_prazo_producao                 | c       | t            | CHECK ((prazo_producao_dias >= 0))
+ produto                     | ck_produto_preco                          | c       | t            | CHECK ((preco >= (0)::numeric))
+ produto                     | ck_produto_status_validacao               | c       | t            | CHECK (((status_validacao)::text = ANY ((ARRAY['PENDENTE'::character varying, 'APROVADA'::character varying, 'REPROVADA'::character varying])::text[])))
+ produto                     | fk_produto_categoria                      | f       | t            | FOREIGN KEY (fk_categoria_id_categoria) REFERENCES categoria(id_categoria)
+ produto                     | fk_produto_loja                           | f       | t            | FOREIGN KEY (fk_loja_id_loja) REFERENCES loja(id_loja)
+ produto                     | pk_produto                                | p       | t            | PRIMARY KEY (id_produto)
+ produto                     | produto_decidido_por_id_fkey              | f       | t            | FOREIGN KEY (decidido_por_id) REFERENCES usuario(id_usuario)
+ estoque                     | ck_estoque_quantidade                     | c       | t            | CHECK ((quantidade_disponivel >= 0))
+ estoque                     | ck_estoque_reposicao                      | c       | t            | CHECK ((ponto_reposicao >= 0))
+ estoque                     | fk_estoque_produto                        | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ estoque                     | pk_estoque                                | p       | t            | PRIMARY KEY (id_estoque)
+ estoque                     | uq_estoque_produto                        | u       | t            | UNIQUE (fk_produto_id_produto)
+ imagem                      | fk_imagem_produto                         | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ imagem                      | pk_imagem                                 | p       | t            | PRIMARY KEY (id_imagem)
+ carrinho                    | fk_carrinho_usuario                       | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ carrinho                    | pk_carrinho                               | p       | t            | PRIMARY KEY (id_carrinho)
+ carrinho                    | uq_carrinho_usuario                       | u       | t            | UNIQUE (fk_usuario_id_usuario)
+ item_carrinho               | ck_item_carrinho_preco                    | c       | t            | CHECK ((preco_unitario >= (0)::numeric))
+ item_carrinho               | ck_item_carrinho_quantidade               | c       | t            | CHECK ((quantidade > 0))
+ item_carrinho               | fk_item_carrinho_carrinho                 | f       | t            | FOREIGN KEY (fk_carrinho_id_carrinho) REFERENCES carrinho(id_carrinho)
+ item_carrinho               | fk_item_carrinho_produto                  | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ item_carrinho               | pk_item_carrinho                          | p       | t            | PRIMARY KEY (fk_carrinho_id_carrinho, numero_item)
+ pedido                      | ck_pedido_valor_frete                     | c       | t            | CHECK ((valor_frete >= (0)::numeric))
+ pedido                      | fk_pedido_endereco                        | f       | t            | FOREIGN KEY (fk_endereco_de_entrega_id_endereco) REFERENCES endereco_de_entrega(id_endereco)
+ pedido                      | fk_pedido_usuario                         | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ pedido                      | pk_pedido                                 | p       | t            | PRIMARY KEY (id_pedidos)
+ item_pedido                 | ck_item_pedido_preco                      | c       | t            | CHECK ((preco_unitario >= (0)::numeric))
+ item_pedido                 | ck_item_pedido_quantidade                 | c       | t            | CHECK ((quantidade > 0))
+ item_pedido                 | ck_item_pedido_subtotal                   | c       | t            | CHECK ((subtotal = (preco_unitario * (quantidade)::numeric)))
+ item_pedido                 | fk_item_pedido_pedido                     | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ item_pedido                 | fk_item_pedido_produto                    | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ item_pedido                 | pk_item_pedido                            | p       | t            | PRIMARY KEY (fk_pedido_id_pedidos, numero_item)
+ pagamento                   | ck_pagamento_valor                        | c       | t            | CHECK ((valor >= (0)::numeric))
+ pagamento                   | fk_pagamento_pedido                       | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ pagamento                   | pk_pagamento                              | p       | t            | PRIMARY KEY (id_pagamento)
+ avaliacao                   | ck_avaliacao_nota                         | c       | t            | CHECK (((nota >= 1) AND (nota <= 5)))
+ avaliacao                   | fk_avaliacao_produto                      | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ avaliacao                   | fk_avaliacao_usuario                      | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ avaliacao                   | pk_avaliacao                              | p       | t            | PRIMARY KEY (id_avaliacao)
+ historico_pedido            | fk_historico_pedido                       | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ historico_pedido            | pk_historico_pedido                       | p       | t            | PRIMARY KEY (id_historico)
+ recuperacao_senha           | fk_recuperacao_usuario                    | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ recuperacao_senha           | pk_recuperacao_senha                      | p       | t            | PRIMARY KEY (id_recuperacao)
+ recuperacao_senha           | uq_recuperacao_token                      | u       | t            | UNIQUE (token_hash)
+ ticket                      | fk_ticket_usuario                         | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ ticket                      | pk_ticket                                 | p       | t            | PRIMARY KEY (id_ticket)
+ ticket_mensagem             | fk_ticket_mensagem_ticket                 | f       | t            | FOREIGN KEY (fk_ticket_id_ticket) REFERENCES ticket(id_ticket) ON DELETE CASCADE
+ ticket_mensagem             | pk_ticket_mensagem                        | p       | t            | PRIMARY KEY (id_mensagem)
+ personalizacao              | ck_personalizacao_prazo                   | c       | t            | CHECK ((prazo_adicional_dias >= 0))
+ personalizacao              | ck_personalizacao_preco                   | c       | t            | CHECK ((preco_adicional >= (0)::numeric))
+ personalizacao              | fk_personalizacao_produto                 | f       | t            | FOREIGN KEY (fk_produto_id_produto) REFERENCES produto(id_produto)
+ personalizacao              | fk_personalizacao_usuario                 | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ personalizacao              | pk_personalizacao                         | p       | t            | PRIMARY KEY (id_personalizacao)
+ tokens_revogados            | tokens_revogados_pkey                     | p       | t            | PRIMARY KEY (token_hash)
+ sessoes_invalidadas_usuario | sessoes_invalidadas_usuario_pkey          | p       | t            | PRIMARY KEY (usuario_id)
+ tentativa_login             | tentativa_login_pkey                      | p       | t            | PRIMARY KEY (email)
+ fila_evento_pedido          | ck_fila_evento_pedido_max_tentativas      | c       | t            | CHECK ((max_tentativas >= 1))
+ fila_evento_pedido          | ck_fila_evento_pedido_status              | c       | t            | CHECK (((status)::text = ANY ((ARRAY['PENDENTE'::character varying, 'PROCESSANDO'::character varying, 'CONCLUIDO'::character varying, 'FALHOU'::character varying])::text[])))
+ fila_evento_pedido          | ck_fila_evento_pedido_tentativas          | c       | t            | CHECK ((tentativas >= 0))
+ fila_evento_pedido          | ck_fila_evento_pedido_versao              | c       | t            | CHECK ((versao_payload >= 1))
+ fila_evento_pedido          | fk_fila_evento_pedido_pedido              | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ fila_evento_pedido          | pk_fila_evento_pedido                     | p       | t            | PRIMARY KEY (id_evento)
+ fila_evento_pedido          | uq_fila_evento_pedido_evento_id           | u       | t            | UNIQUE (evento_id)
+ notificacao_pedido          | ck_notificacao_pedido_canal               | c       | t            | CHECK (((canal)::text = 'IN_APP'::text))
+ notificacao_pedido          | ck_notificacao_pedido_destinatario_tipo   | c       | t            | CHECK (((destinatario_tipo)::text = ANY ((ARRAY['COMPRADOR'::character varying, 'ARTESAO'::character varying])::text[])))
+ notificacao_pedido          | ck_notificacao_pedido_status              | c       | t            | CHECK (((status)::text = 'DISPONIVEL'::text))
+ notificacao_pedido          | fk_notificacao_pedido_pedido              | f       | t            | FOREIGN KEY (fk_pedido_id_pedidos) REFERENCES pedido(id_pedidos)
+ notificacao_pedido          | fk_notificacao_pedido_usuario             | f       | t            | FOREIGN KEY (fk_usuario_id_usuario) REFERENCES usuario(id_usuario)
+ notificacao_pedido          | pk_notificacao_pedido                     | p       | t            | PRIMARY KEY (id_notificacao)
+ notificacao_pedido          | uq_notificacao_pedido_evento_destinatario | u       | t            | UNIQUE (evento_id, destinatario_tipo, destinatario_email)
+(82 linhas)
+
+          tablename          |                 indexname                 |                                                                                   indexdef
+-----------------------------+-------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ avaliacao                   | idx_avaliacao_fila_moderacao_data         | CREATE INDEX idx_avaliacao_fila_moderacao_data ON public.avaliacao USING btree (data_avaliacao DESC) WHERE ((motivo IS NOT NULL) OR ((status)::text = 'EM_MODERACAO'::text))
+ avaliacao                   | idx_avaliacao_produto                     | CREATE INDEX idx_avaliacao_produto ON public.avaliacao USING btree (fk_produto_id_produto)
+ avaliacao                   | idx_avaliacao_usuario                     | CREATE INDEX idx_avaliacao_usuario ON public.avaliacao USING btree (fk_usuario_id_usuario)
+ avaliacao                   | pk_avaliacao                              | CREATE UNIQUE INDEX pk_avaliacao ON public.avaliacao USING btree (id_avaliacao)
+ carrinho                    | pk_carrinho                               | CREATE UNIQUE INDEX pk_carrinho ON public.carrinho USING btree (id_carrinho)
+ carrinho                    | uq_carrinho_usuario                       | CREATE UNIQUE INDEX uq_carrinho_usuario ON public.carrinho USING btree (fk_usuario_id_usuario)
+ categoria                   | pk_categoria                              | CREATE UNIQUE INDEX pk_categoria ON public.categoria USING btree (id_categoria)
+ endereco_de_entrega         | pk_endereco_de_entrega                    | CREATE UNIQUE INDEX pk_endereco_de_entrega ON public.endereco_de_entrega USING btree (id_endereco)
+ estoque                     | pk_estoque                                | CREATE UNIQUE INDEX pk_estoque ON public.estoque USING btree (id_estoque)
+ estoque                     | uq_estoque_produto                        | CREATE UNIQUE INDEX uq_estoque_produto ON public.estoque USING btree (fk_produto_id_produto)
+ fila_evento_pedido          | idx_fila_evento_pedido_lock               | CREATE INDEX idx_fila_evento_pedido_lock ON public.fila_evento_pedido USING btree (status, lock_expira_em) WHERE ((status)::text = 'PROCESSANDO'::text)
+ fila_evento_pedido          | idx_fila_evento_pedido_pedido             | CREATE INDEX idx_fila_evento_pedido_pedido ON public.fila_evento_pedido USING btree (fk_pedido_id_pedidos)
+ fila_evento_pedido          | idx_fila_evento_pedido_pendentes          | CREATE INDEX idx_fila_evento_pedido_pendentes ON public.fila_evento_pedido USING btree (status, disponivel_em, id_evento)
+ fila_evento_pedido          | pk_fila_evento_pedido                     | CREATE UNIQUE INDEX pk_fila_evento_pedido ON public.fila_evento_pedido USING btree (id_evento)
+ fila_evento_pedido          | uq_fila_evento_pedido_evento_id           | CREATE UNIQUE INDEX uq_fila_evento_pedido_evento_id ON public.fila_evento_pedido USING btree (evento_id)
+ historico_pedido            | idx_historico_pedido                      | CREATE INDEX idx_historico_pedido ON public.historico_pedido USING btree (fk_pedido_id_pedidos)
+ historico_pedido            | pk_historico_pedido                       | CREATE UNIQUE INDEX pk_historico_pedido ON public.historico_pedido USING btree (id_historico)
+ imagem                      | idx_imagem_produto                        | CREATE INDEX idx_imagem_produto ON public.imagem USING btree (fk_produto_id_produto)
+ imagem                      | pk_imagem                                 | CREATE UNIQUE INDEX pk_imagem ON public.imagem USING btree (id_imagem)
+ item_carrinho               | idx_item_carrinho_produto                 | CREATE INDEX idx_item_carrinho_produto ON public.item_carrinho USING btree (fk_produto_id_produto)
+ item_carrinho               | pk_item_carrinho                          | CREATE UNIQUE INDEX pk_item_carrinho ON public.item_carrinho USING btree (fk_carrinho_id_carrinho, numero_item)
+ item_pedido                 | idx_item_pedido_produto                   | CREATE INDEX idx_item_pedido_produto ON public.item_pedido USING btree (fk_produto_id_produto)
+ item_pedido                 | pk_item_pedido                            | CREATE UNIQUE INDEX pk_item_pedido ON public.item_pedido USING btree (fk_pedido_id_pedidos, numero_item)
+ loja                        | idx_loja_usuario                          | CREATE INDEX idx_loja_usuario ON public.loja USING btree (fk_usuario_id_usuario)
+ loja                        | pk_loja                                   | CREATE UNIQUE INDEX pk_loja ON public.loja USING btree (id_loja)
+ notificacao_pedido          | idx_notificacao_pedido_pedido             | CREATE INDEX idx_notificacao_pedido_pedido ON public.notificacao_pedido USING btree (fk_pedido_id_pedidos)
+ notificacao_pedido          | idx_notificacao_pedido_usuario            | CREATE INDEX idx_notificacao_pedido_usuario ON public.notificacao_pedido USING btree (fk_usuario_id_usuario, enviada_em DESC)
+ notificacao_pedido          | pk_notificacao_pedido                     | CREATE UNIQUE INDEX pk_notificacao_pedido ON public.notificacao_pedido USING btree (id_notificacao)
+ notificacao_pedido          | uq_notificacao_pedido_evento_destinatario | CREATE UNIQUE INDEX uq_notificacao_pedido_evento_destinatario ON public.notificacao_pedido USING btree (evento_id, destinatario_tipo, destinatario_email)
+ pagamento                   | idx_pagamento_pedido                      | CREATE INDEX idx_pagamento_pedido ON public.pagamento USING btree (fk_pedido_id_pedidos)
+ pagamento                   | pk_pagamento                              | CREATE UNIQUE INDEX pk_pagamento ON public.pagamento USING btree (id_pagamento)
+ pagamento                   | uq_pagamento_chave_idempotencia           | CREATE UNIQUE INDEX uq_pagamento_chave_idempotencia ON public.pagamento USING btree (chave_idempotencia)
+ pedido                      | idx_pedido_endereco                       | CREATE INDEX idx_pedido_endereco ON public.pedido USING btree (fk_endereco_de_entrega_id_endereco)
+ pedido                      | idx_pedido_usuario                        | CREATE INDEX idx_pedido_usuario ON public.pedido USING btree (fk_usuario_id_usuario)
+ pedido                      | pk_pedido                                 | CREATE UNIQUE INDEX pk_pedido ON public.pedido USING btree (id_pedidos)
+ personalizacao              | idx_personalizacao_produto                | CREATE INDEX idx_personalizacao_produto ON public.personalizacao USING btree (fk_produto_id_produto)
+ personalizacao              | idx_personalizacao_usuario                | CREATE INDEX idx_personalizacao_usuario ON public.personalizacao USING btree (fk_usuario_id_usuario)
+ personalizacao              | pk_personalizacao                         | CREATE UNIQUE INDEX pk_personalizacao ON public.personalizacao USING btree (id_personalizacao)
+ produto                     | idx_produto_categoria                     | CREATE INDEX idx_produto_categoria ON public.produto USING btree (fk_categoria_id_categoria)
+ produto                     | idx_produto_loja                          | CREATE INDEX idx_produto_loja ON public.produto USING btree (fk_loja_id_loja)
+ produto                     | idx_produto_pendente_validacao            | CREATE INDEX idx_produto_pendente_validacao ON public.produto USING btree (id_produto) WHERE (((status_validacao)::text = 'PENDENTE'::text) AND (NOT excluido))
+ produto                     | idx_produto_visibilidade                  | CREATE INDEX idx_produto_visibilidade ON public.produto USING btree (fk_loja_id_loja, excluido, pausado)
+ produto                     | pk_produto                                | CREATE UNIQUE INDEX pk_produto ON public.produto USING btree (id_produto)
+ recuperacao_senha           | idx_recuperacao_usuario                   | CREATE INDEX idx_recuperacao_usuario ON public.recuperacao_senha USING btree (fk_usuario_id_usuario)
+ recuperacao_senha           | pk_recuperacao_senha                      | CREATE UNIQUE INDEX pk_recuperacao_senha ON public.recuperacao_senha USING btree (id_recuperacao)
+ recuperacao_senha           | uq_recuperacao_token                      | CREATE UNIQUE INDEX uq_recuperacao_token ON public.recuperacao_senha USING btree (token_hash)
+ sessoes_invalidadas_usuario | sessoes_invalidadas_usuario_pkey          | CREATE UNIQUE INDEX sessoes_invalidadas_usuario_pkey ON public.sessoes_invalidadas_usuario USING btree (usuario_id)
+ tentativa_login             | tentativa_login_pkey                      | CREATE UNIQUE INDEX tentativa_login_pkey ON public.tentativa_login USING btree (email)
+ ticket                      | idx_ticket_usuario                        | CREATE INDEX idx_ticket_usuario ON public.ticket USING btree (fk_usuario_id_usuario)
+ ticket                      | pk_ticket                                 | CREATE UNIQUE INDEX pk_ticket ON public.ticket USING btree (id_ticket)
+ ticket_mensagem             | idx_ticket_mensagem_ticket                | CREATE INDEX idx_ticket_mensagem_ticket ON public.ticket_mensagem USING btree (fk_ticket_id_ticket)
+ ticket_mensagem             | pk_ticket_mensagem                        | CREATE UNIQUE INDEX pk_ticket_mensagem ON public.ticket_mensagem USING btree (id_mensagem)
+ tokens_revogados            | tokens_revogados_pkey                     | CREATE UNIQUE INDEX tokens_revogados_pkey ON public.tokens_revogados USING btree (token_hash)
+ usuario                     | pk_usuario                                | CREATE UNIQUE INDEX pk_usuario ON public.usuario USING btree (id_usuario)
+ usuario                     | uq_usuario_email                          | CREATE UNIQUE INDEX uq_usuario_email ON public.usuario USING btree (email)
+(55 linhas)
+
+ tgrelid |             tgname             |                                                                                         pg_get_triggerdef
+---------+--------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ produto | trg_validar_produto_peca_unica | CREATE TRIGGER trg_validar_produto_peca_unica BEFORE UPDATE OF peca_unica ON public.produto FOR EACH ROW EXECUTE FUNCTION validar_produto_peca_unica()
+ estoque | trg_validar_estoque_peca_unica | CREATE TRIGGER trg_validar_estoque_peca_unica BEFORE INSERT OR UPDATE OF quantidade_disponivel, fk_produto_id_produto ON public.estoque FOR EACH ROW EXECUTE FUNCTION validar_estoque_peca_unica()
+(2 linhas)
+
+           relname           | relrowsecurity | relforcerowsecurity
+-----------------------------+----------------+---------------------
+ avaliacao                   | f              | f
+ carrinho                    | f              | f
+ categoria                   | f              | f
+ endereco_de_entrega         | f              | f
+ estoque                     | f              | f
+ fila_evento_pedido          | f              | f
+ historico_pedido            | f              | f
+ imagem                      | f              | f
+ item_carrinho               | f              | f
+ item_pedido                 | f              | f
+ loja                        | f              | f
+ notificacao_pedido          | f              | f
+ pagamento                   | f              | f
+ pedido                      | f              | f
+ personalizacao              | f              | f
+ produto                     | f              | f
+ recuperacao_senha           | f              | f
+ sessoes_invalidadas_usuario | f              | f
+ tentativa_login             | f              | f
+ ticket                      | f              | f
+ ticket_mensagem             | f              | f
+ tokens_revogados            | f              | f
+ usuario                     | f              | f
+(23 linhas)
+
+         table_name          | grantee  | privilege_type
+-----------------------------+----------+----------------
+ avaliacao                   | postgres | DELETE
+ avaliacao                   | postgres | INSERT
+ avaliacao                   | postgres | REFERENCES
+ avaliacao                   | postgres | SELECT
+ avaliacao                   | postgres | TRIGGER
+ avaliacao                   | postgres | TRUNCATE
+ avaliacao                   | postgres | UPDATE
+ carrinho                    | postgres | DELETE
+ carrinho                    | postgres | INSERT
+ carrinho                    | postgres | REFERENCES
+ carrinho                    | postgres | SELECT
+ carrinho                    | postgres | TRIGGER
+ carrinho                    | postgres | TRUNCATE
+ carrinho                    | postgres | UPDATE
+ categoria                   | postgres | DELETE
+ categoria                   | postgres | INSERT
+ categoria                   | postgres | REFERENCES
+ categoria                   | postgres | SELECT
+ categoria                   | postgres | TRIGGER
+ categoria                   | postgres | TRUNCATE
+ categoria                   | postgres | UPDATE
+ endereco_de_entrega         | postgres | DELETE
+ endereco_de_entrega         | postgres | INSERT
+ endereco_de_entrega         | postgres | REFERENCES
+ endereco_de_entrega         | postgres | SELECT
+ endereco_de_entrega         | postgres | TRIGGER
+ endereco_de_entrega         | postgres | TRUNCATE
+ endereco_de_entrega         | postgres | UPDATE
+ estoque                     | postgres | DELETE
+ estoque                     | postgres | INSERT
+ estoque                     | postgres | REFERENCES
+ estoque                     | postgres | SELECT
+ estoque                     | postgres | TRIGGER
+ estoque                     | postgres | TRUNCATE
+ estoque                     | postgres | UPDATE
+ fila_evento_pedido          | postgres | DELETE
+ fila_evento_pedido          | postgres | INSERT
+ fila_evento_pedido          | postgres | REFERENCES
+ fila_evento_pedido          | postgres | SELECT
+ fila_evento_pedido          | postgres | TRIGGER
+ fila_evento_pedido          | postgres | TRUNCATE
+ fila_evento_pedido          | postgres | UPDATE
+ historico_pedido            | postgres | DELETE
+ historico_pedido            | postgres | INSERT
+ historico_pedido            | postgres | REFERENCES
+ historico_pedido            | postgres | SELECT
+ historico_pedido            | postgres | TRIGGER
+ historico_pedido            | postgres | TRUNCATE
+ historico_pedido            | postgres | UPDATE
+ imagem                      | postgres | DELETE
+ imagem                      | postgres | INSERT
+ imagem                      | postgres | REFERENCES
+ imagem                      | postgres | SELECT
+ imagem                      | postgres | TRIGGER
+ imagem                      | postgres | TRUNCATE
+ imagem                      | postgres | UPDATE
+ item_carrinho               | postgres | DELETE
+ item_carrinho               | postgres | INSERT
+ item_carrinho               | postgres | REFERENCES
+ item_carrinho               | postgres | SELECT
+ item_carrinho               | postgres | TRIGGER
+ item_carrinho               | postgres | TRUNCATE
+ item_carrinho               | postgres | UPDATE
+ item_pedido                 | postgres | DELETE
+ item_pedido                 | postgres | INSERT
+ item_pedido                 | postgres | REFERENCES
+ item_pedido                 | postgres | SELECT
+ item_pedido                 | postgres | TRIGGER
+ item_pedido                 | postgres | TRUNCATE
+ item_pedido                 | postgres | UPDATE
+ loja                        | postgres | DELETE
+ loja                        | postgres | INSERT
+ loja                        | postgres | REFERENCES
+ loja                        | postgres | SELECT
+ loja                        | postgres | TRIGGER
+ loja                        | postgres | TRUNCATE
+ loja                        | postgres | UPDATE
+ notificacao_pedido          | postgres | DELETE
+ notificacao_pedido          | postgres | INSERT
+ notificacao_pedido          | postgres | REFERENCES
+ notificacao_pedido          | postgres | SELECT
+ notificacao_pedido          | postgres | TRIGGER
+ notificacao_pedido          | postgres | TRUNCATE
+ notificacao_pedido          | postgres | UPDATE
+ pagamento                   | postgres | DELETE
+ pagamento                   | postgres | INSERT
+ pagamento                   | postgres | REFERENCES
+ pagamento                   | postgres | SELECT
+ pagamento                   | postgres | TRIGGER
+ pagamento                   | postgres | TRUNCATE
+ pagamento                   | postgres | UPDATE
+ pedido                      | postgres | DELETE
+ pedido                      | postgres | INSERT
+ pedido                      | postgres | REFERENCES
+ pedido                      | postgres | SELECT
+ pedido                      | postgres | TRIGGER
+ pedido                      | postgres | TRUNCATE
+ pedido                      | postgres | UPDATE
+ personalizacao              | postgres | DELETE
+ personalizacao              | postgres | INSERT
+ personalizacao              | postgres | REFERENCES
+ personalizacao              | postgres | SELECT
+ personalizacao              | postgres | TRIGGER
+ personalizacao              | postgres | TRUNCATE
+ personalizacao              | postgres | UPDATE
+ produto                     | postgres | DELETE
+ produto                     | postgres | INSERT
+ produto                     | postgres | REFERENCES
+ produto                     | postgres | SELECT
+ produto                     | postgres | TRIGGER
+ produto                     | postgres | TRUNCATE
+ produto                     | postgres | UPDATE
+ recuperacao_senha           | postgres | DELETE
+ recuperacao_senha           | postgres | INSERT
+ recuperacao_senha           | postgres | REFERENCES
+ recuperacao_senha           | postgres | SELECT
+ recuperacao_senha           | postgres | TRIGGER
+ recuperacao_senha           | postgres | TRUNCATE
+ recuperacao_senha           | postgres | UPDATE
+ sessoes_invalidadas_usuario | postgres | DELETE
+ sessoes_invalidadas_usuario | postgres | INSERT
+ sessoes_invalidadas_usuario | postgres | REFERENCES
+ sessoes_invalidadas_usuario | postgres | SELECT
+ sessoes_invalidadas_usuario | postgres | TRIGGER
+ sessoes_invalidadas_usuario | postgres | TRUNCATE
+ sessoes_invalidadas_usuario | postgres | UPDATE
+ tentativa_login             | postgres | DELETE
+ tentativa_login             | postgres | INSERT
+ tentativa_login             | postgres | REFERENCES
+ tentativa_login             | postgres | SELECT
+ tentativa_login             | postgres | TRIGGER
+ tentativa_login             | postgres | TRUNCATE
+ tentativa_login             | postgres | UPDATE
+ ticket                      | postgres | DELETE
+ ticket                      | postgres | INSERT
+ ticket                      | postgres | REFERENCES
+ ticket                      | postgres | SELECT
+ ticket                      | postgres | TRIGGER
+ ticket                      | postgres | TRUNCATE
+ ticket                      | postgres | UPDATE
+ ticket_mensagem             | postgres | DELETE
+ ticket_mensagem             | postgres | INSERT
+ ticket_mensagem             | postgres | REFERENCES
+ ticket_mensagem             | postgres | SELECT
+ ticket_mensagem             | postgres | TRIGGER
+ ticket_mensagem             | postgres | TRUNCATE
+ ticket_mensagem             | postgres | UPDATE
+ tokens_revogados            | postgres | DELETE
+ tokens_revogados            | postgres | INSERT
+ tokens_revogados            | postgres | REFERENCES
+ tokens_revogados            | postgres | SELECT
+ tokens_revogados            | postgres | TRIGGER
+ tokens_revogados            | postgres | TRUNCATE
+ tokens_revogados            | postgres | UPDATE
+ usuario                     | postgres | DELETE
+ usuario                     | postgres | INSERT
+ usuario                     | postgres | REFERENCES
+ usuario                     | postgres | SELECT
+ usuario                     | postgres | TRIGGER
+ usuario                     | postgres | TRUNCATE
+ usuario                     | postgres | UPDATE
+(161 linhas)

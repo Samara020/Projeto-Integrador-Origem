@@ -8,12 +8,14 @@ if (!SEGREDO) {
 
 const PAPEIS_VALIDOS = ["COMPRADOR", "ARTESAO", "ADMINISTRADOR"];
 
-export const gerarToken = (payload: { id: string; email?: string; papel: string; sv?: number }): string =>
-  sign(
+export const gerarToken = (payload: { id: string; email?: string; papel: string; sv?: number }): string => {
+  const expiracao = process.env.JWT_EXPIRES_IN?.trim() || "7d";
+  return sign(
     payload,
     Buffer.from(SEGREDO),
-    { expiresIn: process.env.JWT_EXPIRES_IN ?? "7d" } as Parameters<typeof sign>[2]
+    { expiresIn: expiracao } as Parameters<typeof sign>[2]
   );
+};
 
 export const verificarToken = (token: string) => {
   const decodido = verify(token, Buffer.from(SEGREDO));
