@@ -7,8 +7,6 @@ import {
 } from "../repositories";
 import { filaEventoPedidoRepository } from "../repositories/fila-evento-pedido.repository";
 
-const STATUS_FINAIS = ["ENTREGUE", "CANCELADO"];
-
 const valorFreteDe = (pedido: any) => Number(pedido?.valorFrete ?? 0);
 const totalItensDe = (itens: any[]) =>
   itens.reduce((soma: number, item: any) => soma + Number(item.subtotal), 0);
@@ -182,49 +180,23 @@ export const pedidoService = {
     };
   },
 
+  /**
+   * Mudança de situação pela loja (HU-14). As regras saíram daqui: quem decide é o agregado
+   * Pedido do contexto Vendas (src/vendas/negocio/dominio/pedido.ts), pelo caso de uso
+   * AtualizarSituacaoPedido. Este método só mantém a assinatura usada pelo controller.
+   */
   async atualizarStatus(
     usuarioId: string,
     id: string,
     dados: { statusProducao: string; codigoRastreio?: string | null }
   ) {
-    const { lojaRepository } = await import("../repositories/loja.repository");
-    const loja = await lojaRepository.buscarPorUsuarioId(usuarioId);
-    const pedido: any = loja ? await pedidoRepository.buscarDaLoja(id, loja.id) : null;
-    if (!pedido) throw new ErroApp(404, "Pedido nao encontrado.");
-
-    const lojasDistintas = new Set(
-      (pedido.itens ?? [])
-        .map((i: any) => i.produto?.lojaId)
-        .filter((lojaId: any) => lojaId !== undefined && lojaId !== null)
-        .map((lojaId: any) => Number(lojaId))
-    );
-
-    if (lojasDistintas.size > 1) {
-      throw new ErroApp(
-        409,
-        "Pedidos com itens de múltiplas lojas não podem ser alterados globalmente. Separe em subpedidos antes."
-      );
-    }
-
-    if (STATUS_FINAIS.includes(pedido.status)) {
-      throw new ErroApp(409, `Pedido ja esta ${pedido.status} e nao pode mais ser alterado.`);
-    }
-
-    if (dados.statusProducao === "ENVIADO" && !dados.codigoRastreio) {
-      throw new ErroApp(400, "Informe o codigo de rastreio para marcar como enviado.");
-    }
-
-    const atualizado = await pedidoRepository.atualizarStatus(pedido.id, {
-      status: dados.statusProducao,
+    const { vendas } = await import("../vendas");
+    return vendas.atualizarSituacaoPedido.executar({
+      usuarioId,
+      pedidoId: id,
+      situacao: dados.statusProducao,
       codigoRastreio: dados.codigoRastreio ?? null,
-      lojaId: loja!.id,
     });
-
-    if (dados.statusProducao === "CANCELADO") {
-      invalidarCacheProdutos();
-    }
-
-    return atualizado;
   },
 
   async listarNotificacoes(usuarioId: string, pedidoId?: string) {

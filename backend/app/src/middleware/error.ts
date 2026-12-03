@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response } from "express";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
+import { ErroDeDominio } from "../vendas/negocio/dominio/erros";
+import { statusHttpDe } from "../vendas/apresentacao/erros-http";
 
 export class ErroApp extends Error {
   status: number;
@@ -34,6 +36,11 @@ export const tratarErro = (
       res.setHeader("Retry-After", String(Math.max(1, Math.ceil(erro.retryAfterSegundos))));
     }
     return res.status(erro.status).json({ mensagem: erro.message } satisfies CorpoErro);
+  }
+
+  // Erro do domínio de Vendas: a apresentação decide o status HTTP.
+  if (erro instanceof ErroDeDominio) {
+    return res.status(statusHttpDe(erro)).json({ mensagem: erro.message } satisfies CorpoErro);
   }
 
   if (erro instanceof ZodError) {
