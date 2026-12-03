@@ -1,0 +1,12 @@
+[setup-db] aplicado 07_suporte_exclusao_logica_produto.sql
+[setup-db] aplicado 08_integracao_persistencia.sql
+[setup-db] aplicado 11_regras_integridade_complementares.sql
+[setup-db] aplicado 12_indices_desempenho_consultas.sql
+[setup-db] aplicado 13_fila_eventos_pedido.sql
+[setup-db] banco ja possui dados; nada a fazer.
+[setup-db] aplicado 07_suporte_exclusao_logica_produto.sql
+[setup-db] aplicado 08_integracao_persistencia.sql
+[setup-db] aplicado 11_regras_integridade_complementares.sql
+[setup-db] aplicado 12_indices_desempenho_consultas.sql
+[setup-db] aplicado 13_fila_eventos_pedido.sql
+[setup-db] banco ja possui dados; nada a fazer.

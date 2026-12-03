@@ -62,35 +62,38 @@ export const authService = {
 
     const senhaHash = await bcrypt.hash(dados.senha, RODADAS_HASH);
 
-    const usuario = await usuarioRepository.criar({
-      nome: dados.nome.trim(),
-      email: emailNormalizado,
-      senha: senhaHash,
-      papel: dados.papel,
-    });
-
-    const sv = await obterVersaoSessaoUsuario(String(usuario.id));
-    const token = gerarToken({
-      id: String(usuario.id),
-      email: usuario.email,
-      papel: usuario.usuarioTipo,
-      sv,
-    });
-
-    return {
-      id: usuario.id,
-      nome: usuario.nome,
-      email: usuario.email,
-      papel: usuario.usuarioTipo,
-      criadoEm: new Date().toISOString(),
-      token,
-      tipo: "Bearer",
-      usuario: {
-        id: usuario.id,
-        nome: usuario.nome,
-        papel: usuario.usuarioTipo,
+    return usuarioRepository.criarEmTransacao(
+      {
+        nome: dados.nome.trim(),
+        email: emailNormalizado,
+        senha: senhaHash,
+        papel: dados.papel,
       },
-    };
+      async (usuario, tx) => {
+        const sv = await obterVersaoSessaoUsuario(String(usuario.id), tx);
+        const token = gerarToken({
+          id: String(usuario.id),
+          email: usuario.email,
+          papel: usuario.usuarioTipo,
+          sv,
+        });
+
+        return {
+          id: usuario.id,
+          nome: usuario.nome,
+          email: usuario.email,
+          papel: usuario.usuarioTipo,
+          criadoEm: new Date().toISOString(),
+          token,
+          tipo: "Bearer",
+          usuario: {
+            id: usuario.id,
+            nome: usuario.nome,
+            papel: usuario.usuarioTipo,
+          },
+        };
+      }
+    );
   },
 
   async login(dados: { email: string; senha: string }) {

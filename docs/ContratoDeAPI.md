@@ -8,7 +8,7 @@ Este documento estabelece o contrato de API RESTful completo para o **Sistema Or
 
 ## 1. Padrões Gerais da API
 
-- **Base URL:** `/` (todas as rotas canônicas abaixo são montadas diretamente na raiz do Express em `backend/app/src/routes/index.ts`, sem reescrita de rotas no frontend; aliases prefixados legados como `/produtos/admin/*`, `/painel/*` e `/avaliacoes/*` permanecem apenas para retrocompatibilidade).
+- **Base URL:** no serviço Express local, as rotas abaixo estão disponíveis na raiz e sob `/api`; no domínio público da Vercel, use o prefixo `/api`, por exemplo `POST /api/pedidos/checkout`. Os exemplos abaixo omitem esse prefixo para facilitar o uso local. O rewrite público encaminha `/api/*` ao backend.
 - **Formato de Requisição/Resposta:** `application/json` (IDs inteiros do PostgreSQL são serializados como `string` pelo middleware `idsComoTexto`).
 - **Autenticação:** Bearer Token (JWT) via cabeçalho `Authorization: Bearer <token>` para rotas protegidas.
 - **Códigos de Status HTTP Padrão:**
@@ -16,10 +16,16 @@ Este documento estabelece o contrato de API RESTful completo para o **Sistema Or
   - `201 Created`: Recurso criado com sucesso.
   - `400 Bad Request`: Dados inválidos ou ausentes.
   - `401 Unauthorized`: Falha de autenticação (não logado).
+  - `402 Payment Required`: Pagamento simulado recusado ou expirado.
   - `403 Forbidden`: Acesso negado por falta de permissão (RBAC).
   - `404 Not Found`: Recurso não encontrado.
   - `409 Conflict`: Conflito de estado ou estoque insuficiente.
+  - `429 Too Many Requests`: Bloqueio temporário por tentativas de login.
   - `500 Internal Server Error`: Erro interno no servidor.
+
+Erros de aplicação usam `{ "mensagem": "..." }`; erros de validação podem
+incluir `erros` com detalhes por campo. Não exponha tokens ou dados pessoais
+em exemplos e registros de evidência.
 
 ---
 
@@ -41,15 +47,18 @@ Cadastra um novo usuário no sistema. Valida tipos, `nome` não vazio com pelo m
 *Response (201 Created):*
 ```json
 {
-  "id": "usr_101",
+  "id": "101",
   "nome": "João Comprador",
   "email": "joao@comprador.com",
   "papel": "COMPRADOR",
-  "criadoEm": "2026-09-03T21:00:00Z"
+  "criadoEm": "2026-09-03T21:00:00Z",
+  "token": "<jwt>",
+  "tipo": "Bearer",
+  "usuario": { "id": "101", "nome": "João Comprador", "papel": "COMPRADOR" }
 }
 ```
 
-*Proposta do frontend (lacuna):* para `"papel": "ADMINISTRADOR"`, o corpo leva também `"codigoConvite"`, o código que a equipe entrega a quem vai administrar. Sem código válido, a resposta é `403 Forbidden` com `{ "mensagem": "Código de convite inválido." }`. Comprador e artesão não enviam o campo.
+Para `"papel": "ADMINISTRADOR"`, o corpo leva também `"codigoConvite"`. Sem código válido, a resposta é `403 Forbidden` com `{ "mensagem": "Código de convite inválido." }`. E-mail já cadastrado retorna `400` com `{ "mensagem": "Já existe uma conta com esse e-mail." }`. Comprador e artesão não precisam enviar o código.
 
 #### POST /auth/login
 Autentica o usuário e emite o token de sessão JWT.
@@ -66,7 +75,7 @@ Autentica o usuário e emite o token de sessão JWT.
   "token": "eyJhbGciOiJIUzI1NiIsIn...",
   "tipo": "Bearer",
   "usuario": {
-    "id": "usr_101",
+    "id": "101",
     "nome": "João Comprador",
     "papel": "COMPRADOR"
   }
@@ -82,7 +91,7 @@ Autentica o usuário e emite o token de sessão JWT.
 > **Proteção contra força bruta (HU-01 / TC11):** tentativas inválidas
 > consecutivas são persistidas na tabela `tentativa_login`. Após `5` falhas
 > seguidas para o mesmo e-mail, novas tentativas retornam `429 Too Many Requests`
-> com cabeçalho `Retry-After` (bloqueio temporário de `15` minutos). Um login
+> com cabeçalho `Retry-After` (padrão: bloqueio de `15` minutos; limites configuráveis). Um login
 > bem-sucedido antes do limite ou após a expiração do bloqueio zera o contador. Logout e expiração natural continuam válidos.
 
 #### POST /auth/logout
@@ -552,7 +561,7 @@ Efetiva a criação do pedido a partir do carrinho atual.
 *Response (201 Created):*
 ```json
 {
-  "pedidoId": "ped_501",
+  "pedidoId": "501",
   "status": "AGUARDANDO_PAGAMENTO",
   "valorFrete": 18.00,
   "valorTotal": 398.00
@@ -564,13 +573,21 @@ Efetiva a criação do pedido a partir do carrinho atual.
 > corpo são ignorados. `valorFrete` é gravado com o pedido na mesma transação
 > dos itens/estoque, e `valorTotal` é a soma dos subtotais persistidos mais o
 > frete, inclusive em pedidos antigos com frete zero.
+> `enderecoEntrega` exige `cep`, `rua` e `numero`; `bairro`, `cidade` e `cpf`
+> são opcionais. CPF, quando fornecido, aceita 11 dígitos ou o formato
+> `000.000.000-00` e é persistido apenas com dígitos; o banco valida formato,
+> não os dígitos verificadores. Comprador autenticado é obrigatório. Carrinho
+> vazio retorna `400` e estoque insuficiente retorna `409` com `mensagem`.
+> Estoque, pedido, itens, histórico, limpeza do carrinho e evento da fila são
+> gravados na mesma transação; erro desfaz o conjunto. O checkout serializa
+> acessos ao carrinho, mas não oferece chave de idempotência própria.
 
 #### POST /pagamentos
 Processa o pagamento do pedido criado.
 
 ```json
 {
-  "pedidoId": "ped_501",
+  "pedidoId": "501",
   "metodoPagamento": "PIX",
   "tokenCartao": null
 }
@@ -578,8 +595,9 @@ Processa o pagamento do pedido criado.
 *Response (200 OK):*
 ```json
 {
-  "transacaoId": "trx_999",
+  "transacaoId": "999",
   "status": "APROVADO",
+  "statusPedido": "PAGO",
   "dataPagamento": "2026-09-03T21:30:00Z",
   "valorFrete": 18.00,
   "valorTotal": 398.00
@@ -590,7 +608,7 @@ Processa o pagamento do pedido criado.
 > `valorFrete` persistido e dos subtotais dos itens.
 >
 > **Idempotência (RN38):** aceita opcionalmente o cabeçalho `Idempotency-Key`
-> (ou os campos opcionais `idempotencyKey` / `eventoId` no corpo). Replays
+> (também `X-Idempotency-Key`, ou os campos `idempotencyKey` / `eventoId` no corpo). Replays
 > sequenciais ou concorrentes com a mesma chave para o mesmo pedido retornam a
 > transação original (`idempotente: true`) sem duplicar registros em `pagamento`
 > nem `historico_pedido`. Reutilizar a mesma chave em outro pedido retorna `409 Conflict`.
@@ -715,6 +733,39 @@ Atualiza o status de produção/envio do pedido.
 ```
 
 ---
+
+#### GET /notificacoes e GET /pedidos/{id}/notificacoes
+
+Listam notificações `IN_APP` persistidas para o usuário autenticado. A primeira
+rota lista as notificações do usuário; a segunda restringe ao pedido informado
+e exige que ele seja o comprador ou artesão participante. Também existe o alias
+`GET /pedidos/notificacoes`. Pedido inexistente retorna `404`; usuário sem
+permissão para o pedido retorna `403`; sem autenticação retorna `401`.
+
+*Resposta (200 OK; valores fictícios):*
+```json
+{
+  "notificacoes": [
+    {
+      "id": "1",
+      "eventoId": "evento-ficticio",
+      "pedidoId": "501",
+      "destinatarioTipo": "COMPRADOR",
+      "canal": "IN_APP",
+      "assunto": "Atualização do pedido",
+      "mensagem": "Seu pedido foi registrado.",
+      "status": "DISPONIVEL",
+      "lida": false,
+      "enviadaEm": "2026-12-02T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+O evento da fila tem estados `PENDENTE`, `PROCESSANDO`, `CONCLUIDO` e
+`FALHOU`; esses são estados internos do processamento, não valores de `status`
+da notificação retornada. A criação do pedido enfileira o evento na mesma
+transação; a disponibilização da notificação depende do worker.
 
 ### 2.8. Módulo: Avaliações e Moderação (HU-19, HU-20, HU-21)
 
@@ -855,6 +906,7 @@ Parâmetros de consulta (todos opcionais):
 
 Cabeçalho de resposta:
 - `X-Recomendacao-Fonte`: `ia` (quando respondido pelo `modulo-ia`) ou `baseline` (quando o módulo não está configurado, está indisponível, excede 2 s ou nenhum critério foi informado).
+- A resposta também inclui `produtosRecomendados`, com a mesma lista de `recomendados`.
 
 *Response (200 OK):*
 ```json

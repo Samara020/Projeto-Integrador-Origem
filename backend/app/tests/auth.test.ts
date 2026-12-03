@@ -1,9 +1,10 @@
-import { describe, beforeEach, afterAll, test, expect } from "@jest/globals";
+import { describe, beforeEach, afterAll, test, expect, jest } from "@jest/globals";
 
 import request from "supertest";
 import * as bcrypt from "bcryptjs";
 import { criarApp } from "../src/index";
 import prisma from "../src/lib/prisma";
+import * as revogacaoToken from "../src/lib/revogacao-token";
 import { limparBanco } from "./helpers";
 
 const app = criarApp();
@@ -362,6 +363,101 @@ describe("Autenticação - cadastro e login", () => {
       await request(app)
         .post("/auth/logout")
         .set("Authorization", `Bearer ${token}`)
+        .expect(401);
+    });
+  });
+
+  describe("Regressão card #23 — atomicidade do cadastro, login e sessão autenticada", () => {
+    test("cadastro válido retorna 201 com token utilizável em rota autenticada e duplicado retorna 400", async () => {
+      const cadastro = await request(app)
+        .post("/auth/register")
+        .send({
+          nome: "Comprador Sessão",
+          email: "sessao.cadastro@test.com",
+          senha: "senha-valida-123",
+          papel: "COMPRADOR",
+        })
+        .expect(201);
+
+      expect(typeof cadastro.body.token).toBe("string");
+
+      const notificacoes = await request(app)
+        .get("/notificacoes")
+        .set("Authorization", `Bearer ${cadastro.body.token}`)
+        .expect(200);
+
+      expect(Array.isArray(notificacoes.body.notificacoes)).toBe(true);
+
+      await request(app)
+        .post("/auth/register")
+        .send({
+          nome: "Comprador Duplicado",
+          email: "sessao.cadastro@test.com",
+          senha: "senha-valida-123",
+          papel: "COMPRADOR",
+        })
+        .expect(400);
+    });
+
+    test("falha na etapa de sessão durante o cadastro faz rollback completo e não gera e-mail órfão", async () => {
+      const spy = jest
+        .spyOn(revogacaoToken, "obterVersaoSessaoUsuario")
+        .mockRejectedValueOnce(new Error("falha simulada na tabela de sessao"));
+
+      try {
+        await request(app)
+          .post("/auth/register")
+          .send({
+            nome: "Comprador Rollback",
+            email: "rollback.cadastro@test.com",
+            senha: "senha-valida-123",
+            papel: "COMPRADOR",
+          })
+          .expect(500);
+      } finally {
+        spy.mockRestore();
+      }
+
+      const usuarioOrfao = await prisma.usuario.findUnique({
+        where: { email: "rollback.cadastro@test.com" },
+      });
+      expect(usuarioOrfao).toBeNull();
+
+      // Nova tentativa com o mesmo e-mail deve concluir normalmente (sem falso 400 duplicado).
+      const cadastro = await request(app)
+        .post("/auth/register")
+        .send({
+          nome: "Comprador Rollback",
+          email: "rollback.cadastro@test.com",
+          senha: "senha-valida-123",
+          papel: "COMPRADOR",
+        })
+        .expect(201);
+
+      const login = await request(app)
+        .post("/auth/login")
+        .send({
+          email: "rollback.cadastro@test.com",
+          senha: "senha-valida-123",
+        })
+        .expect(200);
+
+      expect(cadastro.body.email).toBe("rollback.cadastro@test.com");
+      expect(typeof login.body.token).toBe("string");
+
+      await request(app)
+        .get("/notificacoes")
+        .set("Authorization", `Bearer ${login.body.token}`)
+        .expect(200);
+
+      await request(app)
+        .post("/auth/logout")
+        .set("Authorization", `Bearer ${login.body.token}`)
+        .expect(200);
+
+      await request(app)
+        .get("/notificacoes")
+        .set("Authorization", `Bearer ${login.body.token}`)
         .expect(401);
     });
   });
