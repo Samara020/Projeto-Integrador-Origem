@@ -369,7 +369,7 @@
       "tipo": "detalhe técnico",
       "motivo": "Validação do cache em memória (TTL, expiração, LRU, clonagem defensiva, invalidação por mutação, proteção de fluxos críticos) e eliminação de consultas N+1."
     },
-      "backend/app/tests/error-middleware.unit.test.ts": {
+    "backend/app/tests/error-middleware.unit.test.ts": {
       "tipo": "detalhe técnico",
       "motivo": "Validação do tratamento de erros do Prisma pelo middleware e da padronização das respostas HTTP."
     },
@@ -715,6 +715,43 @@
     "e2e/cypress/support/redeSegura.test.js": {
       "tipo": "detalhe técnico",
       "motivo": "Guarda de rede da própria automação End-to-End."
+    },
+    "backend/app/tests/vendas/objetos-de-valor.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [],
+      "hu": [
+        "HU-14"
+      ],
+      "origem": "atribuição"
+    },
+    "backend/app/tests/vendas/pedido.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [
+        "TC07"
+      ],
+      "hu": [
+        "HU-13",
+        "HU-14"
+      ],
+      "origem": "título"
+    },
+    "backend/app/tests/vendas/atualizar-situacao-pedido.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [
+        "TC07"
+      ],
+      "hu": [
+        "HU-14"
+      ],
+      "origem": "título"
+    },
+    "backend/app/tests/vendas/marcar-pedido-enviado.steps.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [],
+      "hu": [
+        "HU-14"
+      ],
+      "origem": "atribuição"
     }
   }
 }
