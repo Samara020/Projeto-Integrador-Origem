@@ -79,10 +79,12 @@ describe("Regressão de Segurança e Integridade (Auditoria 1 a 5)", () => {
 
   describe("Item 4 - Validação estrutural de claims JWT", () => {
     test.each([
-      ["token sem id", { papel: "COMPRADOR" }],
-      ["token sem papel", { id: "1" }],
-      ["token com id numérico", { id: 123, papel: "COMPRADOR" }],
-      ["token com papel inexistente", { id: "1", papel: "SUPERUSER" }],
+      ["token sem id", { papel: "COMPRADOR", sv: 1 }],
+      ["token sem papel", { id: "1", sv: 1 }],
+      ["token com id numérico", { id: 123, papel: "COMPRADOR", sv: 1 }],
+      ["token com papel inexistente", { id: "1", papel: "SUPERUSER", sv: 1 }],
+      ["token legado sem versão de sessão (sv)", { id: "1", papel: "COMPRADOR" }],
+      ["token com versão de sessão (sv) inválida", { id: "1", papel: "COMPRADOR", sv: 0 }],
     ])("rejeita com 401 %s", async (_descricao, claims) => {
       const segredo = process.env.JWT_SECRET!;
       const tokenInvalido = sign(claims, Buffer.from(segredo));

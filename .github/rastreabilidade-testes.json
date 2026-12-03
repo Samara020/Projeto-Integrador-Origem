@@ -511,6 +511,17 @@
       ],
       "origem": "título"
     },
+    "backend/app/tests/sessao-versao.unit.test.ts": {
+      "tipo": "requisito",
+      "casos": [
+        "TC15"
+      ],
+      "hu": [
+        "HU-01",
+        "HU-14"
+      ],
+      "origem": "título"
+    },
     "e2e/cypress/e2e/acesso.cy.js": {
       "tipo": "requisito",
       "casos": [

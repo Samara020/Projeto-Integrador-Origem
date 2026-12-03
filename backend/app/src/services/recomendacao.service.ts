@@ -3,7 +3,6 @@ import {
   moduloIaConfigurado,
   solicitarRecomendacoesIA,
 } from "../lib/modulo-ia";
-import { cacheCatalogo, PREFIXOS_CACHE, TTL_CACHE } from "../lib/cache";
 import { produtoRepository } from "../repositories";
 
 export type FiltrosRecomendacao = {
@@ -211,11 +210,10 @@ export const recomendacaoService = {
     const regiao = normalizarTexto(filtros.regiao);
     const limite = normalizarLimite(filtros.limite);
 
-    const { valor: catalogoBruto } = await cacheCatalogo.obterOuCarregar(
-      `${PREFIXOS_CACHE.PRODUTOS_RECOMENDACAO}catalogo`,
-      TTL_CACHE.PRODUTOS_MS,
-      () => produtoRepository.catalogoParaRecomendacao()
-    );
+    // Consulta direta ao PostgreSQL (otimizada sem JOIN em avaliacoes e filtrada por
+    // statusValidacao='APROVADA' no SQL) para refletir em tempo real qualquer alteração
+    // de elegibilidade, pausa ou estoque (Card 19 · TP09).
+    const catalogoBruto = await produtoRepository.catalogoParaRecomendacao();
 
     const catalogoAprovado = catalogoBruto.filter(
       (p: any) =>

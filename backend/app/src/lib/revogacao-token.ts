@@ -99,29 +99,24 @@ export async function invalidarSessoesUsuario(usuarioId: string): Promise<void> 
 
 export async function sessaoUsuarioInvalidada(
   usuarioId: string,
-  emitidoEm?: number,
+  _emitidoEm?: number,
   sv?: number
 ): Promise<boolean> {
+  // Tokens sem claim de versão monotônica (sv inteiro >= 1) são sempre rejeitados;
+  // nenhuma exceção para tokens legados sem sv é permitida.
+  if (typeof sv !== "number" || !Number.isInteger(sv) || sv < 1) {
+    return true;
+  }
+
   await garantirTabelas();
   const registros = await prisma.$queryRawUnsafe<{ invalidado_ate: bigint | number; versao_sessao?: number | bigint }[]>(
     `SELECT invalidado_ate, versao_sessao FROM sessoes_invalidadas_usuario WHERE usuario_id = $1 LIMIT 1`,
     String(usuarioId)
   );
-  if (!registros || registros.length === 0) return false;
-  const limite = Number(registros[0].invalidado_ate);
-  const versaoAtual = Number(registros[0].versao_sessao) || 1;
+  const versaoAtual =
+    !registros || registros.length === 0 ? 1 : Number(registros[0].versao_sessao) || 1;
 
-  // 1. Tokens com claim de versão monotônica (sv):
-  // Exige correspondência estrita (sv === versaoAtual).
-  // Rejeita sv anterior (sv < versaoAtual) ou sv divergente/forjado (sv > versaoAtual).
-  if (typeof sv === "number") {
-    return sv !== versaoAtual;
-  }
-
-  // 2. Política para tokens legados sem sv:
-  // O limite é em segundos. Depois de qualquer bump de versão, um token emitido
-  // exatamente no segundo da invalidação não pode ser tratado como novo.
-  if (emitidoEm === undefined) return true;
-  if (emitidoEm < limite) return true;
-  return emitidoEm === limite && versaoAtual > 1;
+  // Exige correspondência estrita (sv === versaoAtual), independentemente do segundo (iat).
+  // Rejeita sessões anteriores (sv < versaoAtual) e versões divergentes/forjadas (sv > versaoAtual).
+  return sv !== versaoAtual;
 }

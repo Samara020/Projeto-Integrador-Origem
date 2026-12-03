@@ -14,6 +14,7 @@ import {
 } from "../repositories";
 import { conferirSenha, protegerSenha } from "../lib/senha";
 import { configuracaoPadrao, opcaoPorId } from "../lib/frete";
+import { invalidarSessoesUsuario } from "../lib/revogacao-token";
 import prisma from "../lib/prisma";
 import {
   cacheCatalogo,
@@ -130,6 +131,7 @@ export const adminService = {
     const usuario = await usuarioRepository.buscarPorId(usuarioId);
     if (!usuario || !(await conferirSenha(dados.senhaAtual, usuario.senha))) throw new ErroApp(401, "Senha atual incorreta.");
     await usuarioRepository.atualizarSenha(usuario.id, await protegerSenha(dados.novaSenha));
+    await invalidarSessoesUsuario(String(usuario.id));
     return { mensagem: "Senha alterada. Use a nova senha no próximo acesso." };
   },
 };

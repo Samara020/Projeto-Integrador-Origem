@@ -8,36 +8,45 @@ if (!SEGREDO) {
 
 const PAPEIS_VALIDOS = ["COMPRADOR", "ARTESAO", "ADMINISTRADOR"];
 
-export const gerarToken = (payload: { id: string; email?: string; papel: string; sv?: number }): string =>
-  sign(
-    payload,
+export const gerarToken = (payload: { id: string; email?: string; papel: string; sv?: number }): string => {
+  const sv =
+    typeof payload.sv === "number" && Number.isInteger(payload.sv) && payload.sv >= 1
+      ? payload.sv
+      : 1;
+  return sign(
+    { ...payload, sv },
     Buffer.from(SEGREDO),
     { expiresIn: process.env.JWT_EXPIRES_IN ?? "7d" } as Parameters<typeof sign>[2]
   );
+};
 
 export const verificarToken = (token: string) => {
   const decodido = verify(token, Buffer.from(SEGREDO));
+  const payload = decodido as JwtPayload & {
+    id?: unknown;
+    email?: string;
+    papel?: unknown;
+    sv?: unknown;
+  };
   if (
     !decodido ||
     typeof decodido !== "object" ||
-    typeof (decodido as JwtPayload).id !== "string" ||
-    !(decodido as JwtPayload).id.trim() ||
-    typeof (decodido as JwtPayload).papel !== "string" ||
-    !PAPEIS_VALIDOS.includes((decodido as JwtPayload).papel)
+    typeof payload.id !== "string" ||
+    !payload.id.trim() ||
+    typeof payload.papel !== "string" ||
+    !PAPEIS_VALIDOS.includes(payload.papel) ||
+    typeof payload.sv !== "number" ||
+    !Number.isInteger(payload.sv) ||
+    payload.sv < 1
   ) {
     throw new ErroApp(401, "Token de autenticação inválido.");
   }
 
-  const payload = decodido as JwtPayload & {
-    id: string;
-    email?: string;
-    papel: string;
-    sv?: number;
-  };
-
   return {
     ...payload,
+    id: payload.id,
+    papel: payload.papel,
     iat: typeof payload.iat === "number" ? payload.iat : undefined,
-    sv: typeof payload.sv === "number" ? payload.sv : undefined,
+    sv: payload.sv,
   };
 };

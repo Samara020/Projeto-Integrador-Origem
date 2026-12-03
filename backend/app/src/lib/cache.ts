@@ -37,7 +37,12 @@ function clonarValor<T>(valor: T): T {
   if (valor === null || valor === undefined || typeof valor !== "object") {
     return valor;
   }
-  return structuredClone(valor);
+  try {
+    return structuredClone(valor);
+  } catch {
+    // Fallback para instâncias com métodos/protótipos não clonáveis (ex.: Prisma Decimal).
+    return JSON.parse(JSON.stringify(valor)) as T;
+  }
 }
 
 /**
