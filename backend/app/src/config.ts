@@ -50,3 +50,10 @@ export const CACHE_MAX_ENTRADAS = inteiroPositivo(
   process.env.CACHE_MAX_ENTRADAS,
   500
 );
+
+export const MONITOR_COLETOR_URL =
+  process.env.MONITOR_COLETOR_URL ?? "http://monitor-coletor:4100";
+export const MONITOR_COLETOR_TIMEOUT_MS = inteiroPositivo(
+  process.env.MONITOR_COLETOR_TIMEOUT_MS,
+  3000
+);

@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { adminService } from "../services/painel.service";
 import { catalogoService } from "../services/painel.service";
 import {
+  consultarColetorMonitoramento,
   obterTelemetriaRede,
   registrarResultadoBenchmark,
 } from "../services/monitoramento.service";
@@ -33,6 +34,15 @@ export class AdminController {
 
   async registrarBenchmarkRede(req: Request, res: Response) {
     return res.status(201).json(registrarResultadoBenchmark(req.body));
+  }
+
+  async coletorMonitoramento(req: Request, res: Response) {
+    const recurso = String(req.params.recurso ?? "");
+    const resultado = await consultarColetorMonitoramento(
+      recurso,
+      req.query as Record<string, unknown>,
+    );
+    return res.status(resultado.status).json(resultado.payload);
   }
 }
 

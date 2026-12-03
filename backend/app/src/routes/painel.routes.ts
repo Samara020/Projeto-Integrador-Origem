@@ -61,6 +61,13 @@ router.post(
 );
 
 router.get(
+  "/admin/monitoramento/coletor/:recurso",
+  autenticar,
+  adminApenas,
+  (req, res, next) => admin.coletorMonitoramento(req, res).catch(next)
+);
+
+router.get(
   "/admin/perfil",
   autenticar,
   adminApenas,

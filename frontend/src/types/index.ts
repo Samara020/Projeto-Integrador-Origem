@@ -710,3 +710,144 @@ export type Personalizacao = NovaPersonalizacao & {
   prazoAdicionalDias: number;
   precoAdicional: number;
 };
+
+// Monitoramento em 3 niveis (coletor concorrente C++ /monitor)
+
+export type AlgoritmoOrdenacaoMonitor = "merge" | "quick" | "insertion" | "selection";
+export type ModoBuscaMonitor = "sequencial" | "binaria";
+
+export type RespostaColetor<T> = {
+  disponivel: boolean;
+  dados?: T;
+  mensagem?: string;
+};
+
+export type ResumoColetor = {
+  status: string;
+  coletadoEm: string;
+  uptimeColetorSegundos: number;
+  threadsColetor: number;
+  bufferCircular: {
+    ocupacao: number;
+    capacidade: number;
+    publicados: number;
+    consumidos: number;
+    descartes: number;
+  };
+  hardware: {
+    cpuTotalPercentual: number;
+    memoriaUsoPercentual: number;
+    discoUsoPercentual: number;
+    totalProcessos: number;
+    totalThreads: number;
+  };
+  containers: {
+    total: number;
+    oomKilled: number;
+  };
+  servicos: {
+    operacionais: number;
+    total: number;
+  };
+  eventosRegistrados: number;
+};
+
+export type DadosHardwareColetor = {
+  coletadoEm: string;
+  cpuTotalPercentual: number;
+  cpuPorNucleo: { nome: string; usoPercentual: number }[];
+  memoria: {
+    totalKb: number;
+    usadaKb: number;
+    disponivelKb: number;
+    usoPercentual: number;
+    swapTotalKb: number;
+    swapLivreKb: number;
+  };
+  disco: {
+    totalBytes: number;
+    usadoBytes: number;
+    livreBytes: number;
+    usoPercentual: number;
+  };
+  loadAverage: { m1: number; m5: number; m15: number };
+  uptimeSegundos: number;
+  totalProcessos: number;
+  totalThreads: number;
+  aed: {
+    algoritmoOrdenacao: AlgoritmoOrdenacaoMonitor;
+    campoOrdenacao: string;
+    comparacoesOrdenacao: number;
+    trocasOrdenacao: number;
+    modoBusca: string;
+    comparacoesBusca: number;
+  };
+  historico: {
+    coletadoEm: string;
+    cpuTotalPercentual: number;
+    memoriaUsoPercentual: number;
+    discoUsoPercentual: number;
+  }[];
+  processos: {
+    pid: number;
+    nome: string;
+    estado: string;
+    rssKb: number;
+    threads: number;
+  }[];
+};
+
+export type DadosContainersColetor = {
+  coletadoEm: string;
+  dockerDisponivel: boolean;
+  resumo: {
+    total: number;
+    emExecucao: number;
+    oomKilled: number;
+    reiniciosTotais: number;
+  };
+  aed: {
+    algoritmoOrdenacao: AlgoritmoOrdenacaoMonitor;
+    comparacoesOrdenacao: number;
+    trocasOrdenacao: number;
+  };
+  containers: {
+    id: string;
+    nome: string;
+    imagem: string;
+    status: string;
+    cpuPercentual: number;
+    memoriaUsoBytes: number;
+    memoriaLimiteBytes: number;
+    memoriaPercentual: number;
+    reinicios: number;
+    oomKilled: boolean;
+  }[];
+};
+
+export type DadosServicosColetor = {
+  coletadoEm: string;
+  servicos: {
+    nome: string;
+    url: string;
+    status: "operacional" | "degradado" | "indisponivel";
+    httpStatus: number;
+    tempoRespostaMs: number;
+    tempoNoArSegundos: number;
+    verificacoes: number;
+    falhas: number;
+    ultimaVerificacao: string;
+  }[];
+};
+
+export type DadosEventosColetor = {
+  coletadoEm: string;
+  eventos: {
+    id: number;
+    ocorridoEm: string;
+    nivel: string;
+    severidade: "INFO" | "ALERTA" | "CRITICO";
+    origem: string;
+    mensagem: string;
+  }[];
+};

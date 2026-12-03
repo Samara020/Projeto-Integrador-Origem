@@ -1,6 +1,10 @@
 import os from "node:os";
 import { performance } from "node:perf_hooks";
-import { RECOMENDACAO_API_URL } from "../config";
+import {
+  MONITOR_COLETOR_TIMEOUT_MS,
+  MONITOR_COLETOR_URL,
+  RECOMENDACAO_API_URL,
+} from "../config";
 import prisma from "../lib/prisma";
 import { schemaResultadoBenchmark } from "../schemas/api.schemas";
 
@@ -135,4 +139,77 @@ export async function obterTelemetriaRede() {
       : null,
     historico: [...historico].reverse(),
   };
+}
+
+const RECURSOS_COLETOR = new Set([
+  "resumo",
+  "hardware",
+  "containers",
+  "servicos",
+  "eventos",
+]);
+
+const PARAMETROS_COLETOR = new Set([
+  "ordenar",
+  "algoritmo",
+  "busca",
+  "modoBusca",
+  "severidade",
+]);
+
+export async function consultarColetorMonitoramento(
+  recurso: string,
+  query: Record<string, unknown>,
+): Promise<{ status: number; payload: unknown }> {
+  if (!RECURSOS_COLETOR.has(recurso)) {
+    return {
+      status: 400,
+      payload: { mensagem: "Recurso de monitoramento inválido." },
+    };
+  }
+
+  const base = MONITOR_COLETOR_URL.replace(/\/$/, "");
+  const params = new URLSearchParams();
+  for (const [chave, valor] of Object.entries(query)) {
+    if (!PARAMETROS_COLETOR.has(chave)) continue;
+    if (typeof valor === "string" && valor.trim() !== "") {
+      params.set(chave, valor.trim().slice(0, 80));
+    }
+  }
+  const qs = params.toString();
+  const url = `${base}/api/monitor/${recurso}${qs ? `?${qs}` : ""}`;
+
+  try {
+    const resposta = await fetch(url, {
+      signal: AbortSignal.timeout(MONITOR_COLETOR_TIMEOUT_MS),
+    });
+    const texto = await resposta.text();
+    const dados = texto ? JSON.parse(texto) : null;
+    if (!resposta.ok) {
+      return {
+        status: 502,
+        payload: {
+          disponivel: false,
+          mensagem: "Coletor respondeu com erro.",
+          dados,
+        },
+      };
+    }
+    return {
+      status: 200,
+      payload: {
+        disponivel: true,
+        dados,
+      },
+    };
+  } catch {
+    return {
+      status: 503,
+      payload: {
+        disponivel: false,
+        mensagem:
+          "Coletor de monitoramento (monitor-coletor) indisponível. Suba o serviço via Docker Compose.",
+      },
+    };
+  }
 }

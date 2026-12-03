@@ -1,4 +1,7 @@
-import { registrarResultadoBenchmark } from "../src/services/monitoramento.service";
+import {
+  consultarColetorMonitoramento,
+  registrarResultadoBenchmark,
+} from "../src/services/monitoramento.service";
 
 const BENCHMARK_VALIDO = {
   medidoEm: "2026-12-03T16:00:00.000Z",
@@ -27,5 +30,10 @@ describe("registro de benchmark de rede", () => {
         requisicoesBemSucedidas: 4,
       }),
     ).toThrow("Contagens de requisição inconsistentes.");
+  });
+
+  test("rejeita recurso fora da allowlist do coletor 3 níveis", async () => {
+    const resposta = await consultarColetorMonitoramento("../etc/passwd", {});
+    expect(resposta.status).toBe(400);
   });
 });

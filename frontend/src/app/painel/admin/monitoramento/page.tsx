@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import MonitoramentoRedeAdmin from "@/components/admin/MonitoramentoRedeAdmin";
+import PainelMonitoramentoTresNiveis from "@/components/admin/PainelMonitoramentoTresNiveis";
 
 export const metadata: Metadata = {
-  title: "Monitoramento | Painel administrativo",
-  description: "Acompanhe latência, vazão, falhas HTTP, jitter, serviços e filas.",
+  title: "Monitoramento em 3 Níveis | Painel administrativo",
+  description:
+    "Acompanhe hardware/SO, containers (OOMKilled e limites), serviços, linha do tempo de eventos e benchmarks de rede.",
 };
 
 export default function PaginaMonitoramentoAdmin() {
-  return <MonitoramentoRedeAdmin />;
+  return <PainelMonitoramentoTresNiveis />;
 }
