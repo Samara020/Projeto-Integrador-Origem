@@ -1,0 +1,167 @@
+name: origem-aws
+
+# Stack completa e 100% gratuita para 1 instancia EC2 (Amazon Linux 2023 / AWS Academy Learner Lab).
+# Nao exige RDS, Load Balancer nem servicos pagos da AWS.
+#
+# Uso na EC2:
+#   docker compose -f compose.aws.yaml up -d --build
+#
+# Demo controlada de OOMKilled (Bonus):
+#   docker compose -f compose.aws.yaml --profile demo-oom up -d --build demo-oom
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: origem-postgres
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      POSTGRES_DB: origem_db
+      POSTGRES_USER: origem_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - origem_aws_dados:/var/lib/postgresql/data
+      - ./database/sql/01_create_tables.sql:/docker-entrypoint-initdb.d/01_create_tables.sql:ro
+      - ./database/sql/02_integrity_rules.sql:/docker-entrypoint-initdb.d/02_integrity_rules.sql:ro
+      - ./database/sql/04_create_indexes.sql:/docker-entrypoint-initdb.d/04_create_indexes.sql:ro
+      - ./database/sql/05_seed_dados_reais.sql:/docker-entrypoint-initdb.d/05_seed_dados_reais.sql:ro
+      - ./database/sql/07_suporte_exclusao_logica_produto.sql:/docker-entrypoint-initdb.d/07_suporte_exclusao_logica_produto.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U origem_user -d origem_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/app/Dockerfile
+      target: runtime
+    container_name: origem-backend
+    restart: unless-stopped
+    mem_limit: 320m
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://origem_user:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/origem_db
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
+      JWT_EXPIRES_IN: 7d
+      PORT: "4000"
+      CORS_ORIGIN: "${PUBLIC_SITE_URL:?Defina PUBLIC_SITE_URL no .env}"
+      AUTO_SETUP_DB: "true"
+      RECOMENDACAO_API_URL: http://modulo-ia:3001
+      RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:-origem-aws-key}
+      RECOMENDACAO_TIMEOUT_MS: "2000"
+      MONITOR_COLETOR_URL: http://monitor-coletor:4100
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      modulo-ia:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://127.0.0.1:4000/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker-pedidos:
+    build:
+      context: .
+      dockerfile: backend/app/Dockerfile
+      target: runtime
+    container_name: origem-worker-pedidos
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://origem_user:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/origem_db
+      AUTO_SETUP_DB: "false"
+      FILA_PEDIDOS_INTERVALO_MS: "2000"
+      FILA_PEDIDOS_LOTE: "5"
+      FILA_PEDIDOS_LEASE_MS: "30000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  modulo-ia:
+    build:
+      context: ./modulo-ia
+      target: runtime
+    container_name: origem-modulo-ia
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:-origem-aws-key}
+    expose:
+      - "3001"
+
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+      args:
+        NEXT_PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:?Defina PUBLIC_SITE_URL no .env}"
+        NEXT_PUBLIC_API_URL: "${PUBLIC_API_URL:?Defina PUBLIC_API_URL no .env}"
+    container_name: origem-frontend
+    restart: unless-stopped
+    mem_limit: 320m
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      NEXT_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?Defina PUBLIC_SITE_URL no .env}
+      NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?Defina PUBLIC_API_URL no .env}
+      API_BASE_URL: http://backend:4000
+      BACKEND_URL: http://backend:4000
+      RECOMENDACAO_API_URL: http://modulo-ia:3001
+      RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:-origem-aws-key}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  monitor-coletor:
+    build:
+      context: .
+      dockerfile: monitor/Dockerfile
+    container_name: origem-monitor-coletor
+    pid: "host"
+    restart: unless-stopped
+    mem_limit: 96m
+    environment:
+      MONITOR_PORT: "4100"
+      HOST_PROC: /host/proc
+      DOCKER_SOCKET: /var/run/docker.sock
+      MONITOR_INTERVALO_HW_MS: "2000"
+      MONITOR_INTERVALO_DOCKER_MS: "4000"
+      MONITOR_INTERVALO_SERVICOS_MS: "4000"
+      MONITOR_MEM_ALERTA_PCT: "80"
+      MONITOR_SERVICOS: "backend=http://backend:4000/health,modulo-ia=http://modulo-ia:3001/readyz,frontend=http://frontend:3000/,postgres=tcp://postgres:5432"
+    volumes:
+      - /proc:/host/proc:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "4100:4100"
+
+  demo-oom:
+    build:
+      context: ./monitor/oom-sim
+    container_name: origem-demo-oom
+    profiles: ["demo-oom"]
+    mem_limit: 32m
+    memswap_limit: 32m
+    restart: "no"
+
+volumes:
+  origem_aws_dados:

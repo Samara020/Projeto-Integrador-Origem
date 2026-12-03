@@ -10,6 +10,8 @@
 > **Projeto AV2 (dados, funções de acesso e log de uso do módulo de IA):** passo a passo em [`modulo-ia/README.md`, seção "Entrega AV2"](modulo-ia/README.md#entrega-av2-dados-funções-de-acesso-e-log-de-uso).
 >
 > **FCCPD · Unidade 2 (Parte 2 — Arquitetura Distribuída, Paralelismo e Benchmarks):** diagrama, justificativa da separação, código paralelo, metodologia, resultados e evidências estão na seção [Arquitetura Distribuída — Projeto Origem (FCCPD / Unidade 2)](#arquitetura-distribuída--projeto-origem-fccpd--unidade-2).
+>
+> **AED + Infraestrutura de Software (Monitoramento em 3 Níveis + AWS):** stack justificada, mapa de técnicas (estruturas próprias, 4 ordenações, 2 buscas, threads/concorrência), coletor C++17, `scripts/monitor.sh`, demo de `OOMKilled` e guia de deploy gratuito na AWS (EC2 Amazon Linux 2023) estão em [`docs/arquitetura/projeto-integrador-aed-infra.md`](docs/arquitetura/projeto-integrador-aed-infra.md).
 
 ## Sobre o projeto
 

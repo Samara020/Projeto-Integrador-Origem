@@ -14,6 +14,8 @@ services:
       RECOMENDACAO_API_URL: http://modulo-ia:3001
       RECOMENDACAO_API_KEY: ${RECOMENDACAO_API_KEY:?Configure RECOMENDACAO_API_KEY no .env do host}
       RECOMENDACAO_TIMEOUT_MS: "2000"
+      MONITOR_COLETOR_URL: http://monitor-coletor:4100
+    mem_limit: 384m
     ports:
       - "127.0.0.1:4000:4000"
     healthcheck:
@@ -47,6 +49,7 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    mem_limit: 256m
     restart: unless-stopped
 
   modulo-ia:
@@ -71,4 +74,21 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    mem_limit: 384m
+    restart: unless-stopped
+
+  monitor-coletor:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX ausente}/monitor-coletor:${IMAGE_TAG:?IMAGE_TAG ausente}
+    pid: "host"
+    mem_limit: 128m
+    environment:
+      MONITOR_PORT: "4100"
+      HOST_PROC: /host/proc
+      DOCKER_SOCKET: /var/run/docker.sock
+      MONITOR_SERVICOS: "backend=http://backend:4000/health,modulo-ia=http://modulo-ia:3001/readyz,frontend=http://frontend:3000/"
+    volumes:
+      - /proc:/host/proc:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:4100:4100"
     restart: unless-stopped

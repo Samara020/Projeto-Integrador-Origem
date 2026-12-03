@@ -85,6 +85,16 @@ jobs:
             ${{ steps.versao.outputs.prefix }}/modulo-ia:${{ steps.versao.outputs.sha }}
             ${{ steps.versao.outputs.prefix }}/modulo-ia:main
 
+      - name: Construir e publicar coletor de monitoramento 3 níveis
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: monitor/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.versao.outputs.prefix }}/monitor-coletor:${{ steps.versao.outputs.sha }}
+            ${{ steps.versao.outputs.prefix }}/monitor-coletor:main
+
       - name: Construir e publicar frontend
         uses: docker/build-push-action@v6
         with:

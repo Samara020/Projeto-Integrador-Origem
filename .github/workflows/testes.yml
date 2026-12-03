@@ -147,7 +147,12 @@ jobs:
         run: npm run test:unit
 
       - name: Teste de integração do motor AED C++
-        run: npm --prefix backend/app run test:unit -- --runInBand tests/aed-cli-adapter.unit.test.ts
+        run: |
+          make -C aed test
+          make -C monitor
+          bash -n scripts/monitor.sh
+          bash -n infra/aws/setup-ec2-al2023.sh
+          npm --prefix backend/app run test:unit -- --runInBand tests/aed-cli-adapter.unit.test.ts
 
       - name: Compilar demonstração de concorrência .NET
         run: dotnet build backend/backend/Origem.Concorrencia/Origem.Concorrencia.csproj --configuration Release
