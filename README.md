@@ -527,6 +527,84 @@ O deploy do frontend é feito pela Vercel, ligada ao repositório pela integraç
 
 Usamos o Claude (Anthropic) para gerar a primeira versão dos Dockerfiles, do `compose.yaml`, do job de deploy e do esqueleto do `docs/TDD.md` e desta seção. O grupo revisou, testou localmente e ajustou. A seção de jornada e lições do TDD foi escrita pelo grupo.
 
+## Infraestrutura de Software · Unidade 2 · Parte 3: DDD em código
+
+Entrega final do Trabalho U2: o planejamento da Parte 2 (`docs/arquitetura/`) virou código no
+contexto **Vendas**, com o agregado `Pedido`, BDD (Cucumber) e TDD rodando na esteira.
+
+### Arquitetura
+
+**Contexto Vendas, em três camadas** (`backend/app/src/vendas/`):
+
+```text
+src/vendas
+├── index.ts                     interface pública do contexto (monta os casos de uso)
+├── apresentacao
+│   └── erros-http.ts            erro de domínio → status HTTP (404, 409, 400)
+├── negocio
+│   ├── aplicacao
+│   │   ├── atualizar-situacao-pedido.ts   caso de uso AtualizarSituacaoPedido (HU-14)
+│   │   └── portas.ts                      interfaces PedidoRepository e LojaDoUsuario
+│   └── dominio
+│       ├── pedido.ts            raiz do agregado Pedido (I1, I2, I4, I5, I6)
+│       ├── item-pedido.ts       entidade ItemPedido (preço congelado)
+│       ├── dinheiro.ts · quantidade.ts · codigo-rastreio.ts · situacao-pedido.ts   objetos de valor
+│       ├── eventos.ts           PedidoEnviado, PedidoCancelado, ...
+│       └── erros.ts             CodigoRastreioObrigatorio, PedidoFinalizado, TransicaoInvalida, ...
+└── dados
+    ├── pedido.repository.prisma.ts   implementa PedidoRepository com o Prisma
+    └── loja-do-usuario.ts            pergunta a loja do usuário pela interface do Catálogo
+```
+
+- **Regra de dependência:** apresentação → aplicação → domínio. O domínio não importa Express,
+  Prisma nem `ErroApp`; lança erros de domínio e o middleware de erro pergunta à apresentação
+  (`statusHttpDe`) qual status usar.
+- **Agregado:** a raiz `Pedido` é o único ponto de alteração. Expõe comportamentos
+  (`iniciarProducao`, `marcarPronto`, `enviar(codigoRastreio)`, `confirmarEntrega`, `cancelar`)
+  e não *setters*. Sem código de rastreio, `enviar` lança `CodigoRastreioObrigatorio` e a
+  situação não muda.
+- **Objetos de valor imutáveis** (`Object.freeze`), validados na criação: `Dinheiro` (em
+  centavos), `Quantidade`, `CodigoRastreio`, `SituacaoPedido` (guarda as transições permitidas).
+- **Sem acesso direto entre contextos:** Vendas não lê a tabela de lojas; usa a porta
+  `LojaDoUsuario`. A invalidação do cache do Catálogo chega como *callback* `aoCancelar`.
+- O `pedido.service.ts` antigo não decide mais nada na mudança de situação: delega ao caso de uso.
+
+**Diferenças em relação ao plano da Parte 2.** Só o contexto Vendas foi migrado para a nova
+árvore, que era a prioridade definida na Parte 2. Catálogo, Identidade, Pagamentos, Reputação e
+Atendimento continuam em `src/services`, `src/repositories` e `src/controllers` e são o próximo
+passo. No agregado, a loja pode pular etapas (um pedido Pago pode ir direto para Enviado) porque
+o fluxo atual do artesão já permite isso; o que a raiz bloqueia é voltar para Novo/Pago, tirar um
+pedido Enviado de volta para produção e alterar pedido Entregue ou Cancelado.
+
+### Testes (BDD e TDD)
+
+| O quê | Onde | Como rodar |
+|---|---|---|
+| Spec (SDD, opção 3: Markdown) | `specs/vendas/marcar-pedido-enviado.md` | leitura |
+| Cenário Gherkin | `backend/app/tests/features/marcar-pedido-enviado.feature` | `npm run test:unit` em `backend/app` |
+| Passos do Cucumber (jest-cucumber) | `backend/app/tests/vendas/marcar-pedido-enviado.steps.unit.test.ts` | idem |
+| Unitários do agregado e dos objetos de valor, sem banco | `backend/app/tests/vendas/*.unit.test.ts` | idem |
+
+A esteira (`testes-commit.yml` a cada push e `testes-merge.yml` na main) roda `npm run test:unit`,
+que inclui o cenário Cucumber e os unitários do domínio. Teste vermelho falha o job e o Quality Gate.
+
+**Ciclo vermelho → verde → refatoração** no histórico da main: a spec entra primeiro; depois o
+commit com os testes do domínio (vermelho, o código ainda não existe); depois o agregado e os
+objetos de valor (verde); por fim o `pedido.service.ts` passa a usar o caso de uso (refatoração).
+
+### Deploy
+
+A main é publicada pela Vercel em https://projeto-integrador-origem.vercel.app/ (mesma esteira
+da Parte 1). O *smoke test* dos containers roda no `testes-merge.yml` depois do build.
+
+### Uso de IA (PO-CESAR-021, categoria Condicionado)
+
+- **Ferramenta:** Claude (Anthropic).
+- **Finalidade:** ler o `pedido.service.ts` e o planejamento da Parte 2, propor a árvore do
+  contexto Vendas e rascunhar o agregado, os objetos de valor, os testes e esta seção.
+- **Como validamos:** conferimos cada invariante com a Parte 2 e com os testes de API existentes
+  (TC07), rodamos `npm run test:unit` e a suíte do backend, e revisamos os commits antes do push.
+
 ## Arquitetura Distribuída — Projeto Origem (FCCPD / Unidade 2)
 
 ### 1. Módulos existentes no repositório e suas responsabilidades
