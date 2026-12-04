@@ -93,13 +93,13 @@ Essa implementação preserva a identificação dos itens dentro de cada carrinh
 
 ## 8. Políticas de exclusão referencial
 
-O DDL consolidado explicita 24 relacionamentos com ON DELETE NO ACTION e preserva um relacionamento com ON DELETE CASCADE.
+O DDL consolidado explicita 24 relacionamentos com ON DELETE RESTRICT e preserva um relacionamento com ON DELETE CASCADE.
 
-A política NO ACTION impede a exclusão de registros referenciados quando existem dependências incompatíveis com a operação.
+A política RESTRICT impede a exclusão de registros referenciados quando existem dependências incompatíveis com a operação.
 
 A exclusão em cascata é aplicada entre ticket e ticket_mensagem, refletindo a dependência das mensagens em relação ao atendimento.
 
-As políticas foram preservadas conforme a implementação existente, evitando alterações nas regras operacionais.
+O DDL acadêmico utiliza RESTRICT para impedir exclusões de registros referenciados e CASCADE para mensagens dependentes de tickets. O schema Prisma mantém NoAction nas demais associações.
 
 ## 9. Resultado da comparação
 
@@ -108,7 +108,7 @@ As políticas foram preservadas conforme a implementação existente, evitando a
 - Total de tabelas no DDL acadêmico: 23.
 - Chaves primárias: 23.
 - Chaves estrangeiras: 25.
-- Restrições CHECK: 28.
+- Restrições CHECK: 44.
 - Restrições UNIQUE: 6.
 - Índices físicos: 57.
 
@@ -121,3 +121,6 @@ A estrutura física preserva as entidades originais e incorpora extensões funci
 - [Validação do povoamento](../../docs/evidencias/av2/validacao-povoamento.txt)
 - [Testes de integridade](../../docs/evidencias/av2/testes-integridade.txt)
 - [Validação após os testes](../../docs/evidencias/av2/validacao-pos-testes.txt)
+
+- [Testes definitivos de integridade - 5 de 5 aprovados](../../docs/evidencias/av2/testes-integridade-final.txt)
+- [Validacao definitiva do povoamento - 23 tabelas e 72 registros](../../docs/evidencias/av2/validacao-povoamento-final.txt)
