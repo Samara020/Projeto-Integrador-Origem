@@ -1,0 +1,43 @@
+Banco: origem_av2_entrega_final
+Script: /tmp/av2-entrega-validar.sql
+Data: 2026-12-04 09:02:35
+
+BEGIN
+CREATE TABLE
+DO
+           tabela            | quantidade | resultado
+-----------------------------+------------+-----------
+ avaliacao                   |          3 | APROVADO
+ carrinho                    |          3 | APROVADO
+ categoria                   |          3 | APROVADO
+ endereco_de_entrega         |          3 | APROVADO
+ estoque                     |          3 | APROVADO
+ fila_evento_pedido          |          3 | APROVADO
+ historico_pedido            |          3 | APROVADO
+ imagem                      |          3 | APROVADO
+ item_carrinho               |          3 | APROVADO
+ item_pedido                 |          3 | APROVADO
+ loja                        |          3 | APROVADO
+ notificacao_pedido          |          6 | APROVADO
+ pagamento                   |          3 | APROVADO
+ pedido                      |          3 | APROVADO
+ personalizacao              |          3 | APROVADO
+ produto                     |          3 | APROVADO
+ recuperacao_senha           |          3 | APROVADO
+ sessoes_invalidadas_usuario |          3 | APROVADO
+ tentativa_login             |          3 | APROVADO
+ ticket                      |          3 | APROVADO
+ ticket_mensagem             |          3 | APROVADO
+ tokens_revogados            |          3 | APROVADO
+ usuario                     |          7 | APROVADO
+(23 rows)
+
+ total_tabelas | total_registros | tabelas_aprovadas | tabelas_reprovadas
+---------------+-----------------+-------------------+--------------------
+            23 |              76 |                23 |                  0
+(1 row)
+
+DO
+COMMIT
+
+Codigo de saida: 0

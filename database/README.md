@@ -424,7 +424,7 @@ As tabelas auxiliares de revogação de tokens e versionamento de sessões são 
 
 A pasta av2 contém os scripts consolidados e independentes destinados à avaliação do modelo físico de banco de dados.
 
-O DDL acadêmico contempla 23 tabelas, incluindo as duas estruturas auxiliares de segurança criadas sob demanda pelo backend.
+O DDL acadêmico contempla 23 tabelas, 177 colunas, 98 restrições dos tipos PRIMARY KEY, FOREIGN KEY, CHECK e UNIQUE, além de 57 índices físicos. A validação prática comprovou 76 registros fictícios e 24 testes de integridade aprovados.
 
 Os scripts operacionais existentes na pasta sql permanecem preservados.
 
@@ -433,5 +433,7 @@ Os scripts operacionais existentes na pasta sql permanecem preservados.
 - [DML de povoamento](av2/seed_dml.sql)
 - [Validação quantitativa](av2/validar_povoamento.sql)
 - [Testes de integridade](av2/testes_integridade.sql)
+- [Testes das restrições complementares](av2/testes_restricoes_av2.sql)
 - [Rastreabilidade da modelagem](av2/rastreabilidade-modelos.md)
-- [Evidências da AV2](../docs/evidencias/av2/)
+- [Evidências definitivas da AV2](../docs/evidencias/av2/entrega-final/README.md)
+- [Histórico de evidências](../docs/evidencias/av2/)

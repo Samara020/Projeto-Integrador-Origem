@@ -134,7 +134,7 @@ BEGIN
                 v_mensagem = MESSAGE_TEXT;
 
             INSERT INTO resultado_testes
-            VALUES ('TC07', 'ON DELETE NO ACTION',
+            VALUES ('TC07', 'ON DELETE RESTRICT',
                     'APROVADO', v_estado, v_mensagem);
     END;
 END;

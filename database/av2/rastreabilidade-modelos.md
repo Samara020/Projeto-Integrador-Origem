@@ -106,11 +106,15 @@ O DDL acadêmico utiliza RESTRICT para impedir exclusões de registros referenci
 - Tabelas originais preservadas: 14 de 14.
 - Tabelas adicionais: 9.
 - Total de tabelas no DDL acadêmico: 23.
+- Total de colunas: 177.
 - Chaves primárias: 23.
 - Chaves estrangeiras: 25.
 - Restrições CHECK: 44.
 - Restrições UNIQUE: 6.
 - Índices físicos: 57.
+- Total de restrições PK, FK, CHECK e UNIQUE: 98.
+- Registros acadêmicos: 76.
+- Testes de integridade aprovados: 24 de 24.
 
 A estrutura física preserva as entidades originais e incorpora extensões funcionais e técnicas. As diferenças de participação mínima estão explicitamente documentadas, sem alegação de equivalência integral das cardinalidades.
 
@@ -122,5 +126,21 @@ A estrutura física preserva as entidades originais e incorpora extensões funci
 - [Testes de integridade](../../docs/evidencias/av2/testes-integridade.txt)
 - [Validação após os testes](../../docs/evidencias/av2/validacao-pos-testes.txt)
 
-- [Testes definitivos de integridade - 5 de 5 aprovados](../../docs/evidencias/av2/testes-integridade-final.txt)
-- [Validacao definitiva do povoamento - 23 tabelas e 72 registros](../../docs/evidencias/av2/validacao-povoamento-final.txt)
+- [Evidência histórica dos cinco testes complementares anteriores](../../docs/evidencias/av2/testes-integridade-final.txt)
+- [Evidência histórica do povoamento anterior - 23 tabelas e 72 registros](../../docs/evidencias/av2/validacao-povoamento-final.txt)
+
+## Evidências definitivas da entrega
+
+A execução final foi realizada em 04/12/2026 no banco origem_av2_entrega_final, inicialmente vazio.
+
+- [Índice das evidências definitivas](../../docs/evidencias/av2/entrega-final/README.md)
+- [Execução do DDL](../../docs/evidencias/av2/entrega-final/01-execucao-ddl.txt)
+- [Execução do DML](../../docs/evidencias/av2/entrega-final/02-execucao-dml.txt)
+- [Validação do povoamento](../../docs/evidencias/av2/entrega-final/03-validacao-povoamento.txt)
+- [Oito testes originais](../../docs/evidencias/av2/entrega-final/04-testes-integridade.txt)
+- [16 testes complementares](../../docs/evidencias/av2/entrega-final/05-testes-restricoes-av2.txt)
+- [Validação após os testes](../../docs/evidencias/av2/entrega-final/06-validacao-pos-testes.txt)
+
+Resultado: 23 tabelas, 76 registros, 24 testes aprovados e nenhuma reprovação.
+
+As evidências anteriores possuem caráter histórico.

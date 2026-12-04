@@ -1,0 +1,37 @@
+Banco: origem_av2_entrega_final
+Script: /tmp/av2-entrega-restricoes.sql
+Data: 2026-12-04 09:02:34
+
+BEGIN
+SET
+CREATE TABLE
+DO
+ teste |                restricao_esperada                 |                 restricao_obtida                  | codigo_sqlstate | resultado
+-------+---------------------------------------------------+---------------------------------------------------+-----------------+-----------
+ TC09  | ck_avaliacao_status_av2                           | ck_avaliacao_status_av2                           | 23514           | APROVADO
+ TC10  | ck_carrinho_status_av2                            | ck_carrinho_status_av2                            | 23514           | APROVADO
+ TC11  | ck_historico_pedido_status_av2                    | ck_historico_pedido_status_av2                    | 23514           | APROVADO
+ TC12  | ck_pagamento_forma_pagamento_av2                  | ck_pagamento_forma_pagamento_av2                  | 23514           | APROVADO
+ TC13  | ck_pagamento_status_av2                           | ck_pagamento_status_av2                           | 23514           | APROVADO
+ TC14  | ck_pedido_status_av2                              | ck_pedido_status_av2                              | 23514           | APROVADO
+ TC15  | ck_personalizacao_status_av2                      | ck_personalizacao_status_av2                      | 23514           | APROVADO
+ TC16  | ck_recuperacao_senha_expiracao_av2                | ck_recuperacao_senha_expiracao_av2                | 23514           | APROVADO
+ TC17  | ck_recuperacao_senha_uso_av2                      | ck_recuperacao_senha_uso_av2                      | 23514           | APROVADO
+ TC18  | ck_tentativa_login_tentativas_av2                 | ck_tentativa_login_tentativas_av2                 | 23514           | APROVADO
+ TC19  | ck_ticket_prioridade_av2                          | ck_ticket_prioridade_av2                          | 23514           | APROVADO
+ TC20  | ck_ticket_status_av2                              | ck_ticket_status_av2                              | 23514           | APROVADO
+ TC21  | ck_ticket_mensagem_autor_av2                      | ck_ticket_mensagem_autor_av2                      | 23514           | APROVADO
+ TC22  | ck_tokens_revogados_expira_em_av2                 | ck_tokens_revogados_expira_em_av2                 | 23514           | APROVADO
+ TC23  | ck_sessoes_invalidadas_usuario_invalidado_ate_av2 | ck_sessoes_invalidadas_usuario_invalidado_ate_av2 | 23514           | APROVADO
+ TC24  | ck_sessoes_invalidadas_usuario_versao_av2         | ck_sessoes_invalidadas_usuario_versao_av2         | 23514           | APROVADO
+(16 rows)
+
+ total_testes | aprovados | reprovados
+--------------+-----------+------------
+           16 |        16 |          0
+(1 row)
+
+DO
+ROLLBACK
+
+Codigo de saida: 0

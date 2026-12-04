@@ -23,3 +23,5 @@ O modelo físico representa a estrutura efetivamente implementada no PostgreSQL,
 - [Documentação da AV2](../database/av2/README.md)
 
 A comparação identifica as entidades originais preservadas, as extensões da implementação e as diferenças de cardinalidade mínima entre os modelos.
+
+A versão acadêmica consolidada contempla 23 tabelas, 177 colunas, 98 restrições dos tipos PK, FK, CHECK e UNIQUE, 57 índices físicos e 76 registros fictícios. A validação prática resultou em 24 testes de integridade aprovados.

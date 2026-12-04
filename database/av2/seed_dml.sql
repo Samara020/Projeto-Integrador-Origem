@@ -1,6 +1,7 @@
 BEGIN;
 
 SET search_path TO public;
+SET TIME ZONE 'UTC';
 
 INSERT INTO usuario
 (id_usuario, nome, email, senha, usuario_tipo)
@@ -11,7 +12,8 @@ VALUES
 (3, 'Comprador Academico 3', 'comprador3@example.com', 'HASH_FICTICIO_AV2_3', 'COMPRADOR'),
 (4, 'Artesao Academico 1', 'artesao1@example.com', 'HASH_FICTICIO_AV2_4', 'ARTESAO'),
 (5, 'Artesao Academico 2', 'artesao2@example.com', 'HASH_FICTICIO_AV2_5', 'ARTESAO'),
-(6, 'Artesao Academico 3', 'artesao3@example.com', 'HASH_FICTICIO_AV2_6', 'ARTESAO');
+(6, 'Artesao Academico 3', 'artesao3@example.com', 'HASH_FICTICIO_AV2_6', 'ARTESAO'),
+(7, 'Administrador Academico', 'administrador@example.com', 'HASH_FICTICIO_AV2_7', 'ADMINISTRADOR');
 
 INSERT INTO categoria
 (id_categoria, nome, descricao)
@@ -78,7 +80,7 @@ INSERT INTO item_carrinho
 (numero_item, quantidade, preco_unitario,
  fk_produto_id_produto, fk_carrinho_id_carrinho)
 VALUES
-(1, 1, 120.00, 1, 1),
+(1, 1, 80.00, 2, 1),
 (1, 2, 80.00, 2, 2),
 (1, 1, 150.00, 3, 3);
 
@@ -161,17 +163,41 @@ INSERT INTO ticket_mensagem
 (id_mensagem, fk_ticket_id_ticket, autor, texto)
 OVERRIDING SYSTEM VALUE
 VALUES
-(1, 1, 'USUARIO', 'Gostaria de consultar meu pedido.'),
-(2, 2, 'USUARIO', 'Gostaria de consultar meu pagamento.'),
-(3, 3, 'USUARIO', 'Gostaria de consultar minha entrega.');
+(1, 1, 'COMPRADOR', 'Gostaria de consultar meu pedido.'),
+(2, 2, 'COMPRADOR', 'Gostaria de consultar meu pagamento.'),
+(3, 3, 'COMPRADOR', 'Gostaria de consultar minha entrega.');
 
 INSERT INTO fila_evento_pedido
 (id_evento, evento_id, tipo_evento, fk_pedido_id_pedidos, payload)
 OVERRIDING SYSTEM VALUE
-VALUES
-(1, 'AV2-EVT-001', 'PEDIDO_PAGO', 1, '{"pedidoId":1}'),
-(2, 'AV2-EVT-002', 'PEDIDO_PAGO', 2, '{"pedidoId":2}'),
-(3, 'AV2-EVT-003', 'PEDIDO_PAGO', 3, '{"pedidoId":3}');
+SELECT
+    p.id_pedidos,
+    'pedido.criado:' || p.id_pedidos,
+    'pedido.criado',
+    p.id_pedidos,
+    jsonb_build_object(
+        'versao', 1,
+        'eventoId', 'pedido.criado:' || p.id_pedidos,
+        'tipoEvento', 'pedido.criado',
+        'pedidoId', p.id_pedidos,
+        'usuarioId', p.fk_usuario_id_usuario,
+        'statusPedido', 'AGUARDANDO_PAGAMENTO',
+        'valorFrete', p.valor_frete,
+        'valorTotal', SUM(i.subtotal) + p.valor_frete,
+        'quantidadeItens', SUM(i.quantidade),
+        'criadoEm', to_char(
+            p.data,
+            'YYYY-MM-DD"T"HH24:MI:SS.MS'
+        ) || 'Z'
+    )
+FROM pedido p
+JOIN item_pedido i
+    ON i.fk_pedido_id_pedidos = p.id_pedidos
+GROUP BY
+    p.id_pedidos,
+    p.fk_usuario_id_usuario,
+    p.valor_frete,
+    p.data;
 
 INSERT INTO notificacao_pedido
 (id_notificacao, evento_id, fk_pedido_id_pedidos,
@@ -179,12 +205,24 @@ INSERT INTO notificacao_pedido
  destinatario_email, assunto, mensagem)
 OVERRIDING SYSTEM VALUE
 VALUES
-(1, 'AV2-EVT-001', 1, 1, 'COMPRADOR',
- 'comprador1@example.com', 'Pedido confirmado', 'Pagamento confirmado.'),
-(2, 'AV2-EVT-002', 2, 2, 'COMPRADOR',
- 'comprador2@example.com', 'Pedido confirmado', 'Pagamento confirmado.'),
-(3, 'AV2-EVT-003', 3, 3, 'COMPRADOR',
- 'comprador3@example.com', 'Pedido confirmado', 'Pagamento confirmado.');
+(1, 'pedido.criado:1', 1, 1, 'COMPRADOR',
+ 'comprador1@example.com', 'Origem - Pedido #1 recebido',
+ 'Recebemos seu pedido #1 (1 item). Status atual: PAGO. Frete: R$ 18,00. Total: R$ 138,00.'),
+(2, 'pedido.criado:2', 2, 2, 'COMPRADOR',
+ 'comprador2@example.com', 'Origem - Pedido #2 recebido',
+ 'Recebemos seu pedido #2 (2 itens). Status atual: PAGO. Frete: R$ 20,00. Total: R$ 180,00.'),
+(3, 'pedido.criado:3', 3, 3, 'COMPRADOR',
+ 'comprador3@example.com', 'Origem - Pedido #3 recebido',
+ 'Recebemos seu pedido #3 (1 item). Status atual: PAGO. Frete: R$ 25,00. Total: R$ 175,00.'),
+(4, 'pedido.criado:1', 1, 4, 'ARTESAO',
+ 'artesao1@example.com', 'Origem - Novo pedido #1',
+ 'Um novo pedido contendo Vaso artesanal foi registrado. Status atual: PAGO.'),
+(5, 'pedido.criado:2', 2, 5, 'ARTESAO',
+ 'artesao2@example.com', 'Origem - Novo pedido #2',
+ 'Um novo pedido contendo Bolsa artesanal foi registrado. Status atual: PAGO.'),
+(6, 'pedido.criado:3', 3, 6, 'ARTESAO',
+ 'artesao3@example.com', 'Origem - Novo pedido #3',
+ 'Um novo pedido contendo Escultura artesanal foi registrado. Status atual: PAGO.');
 
 INSERT INTO tokens_revogados
 (token_hash, expira_em)
@@ -244,9 +282,9 @@ SET status = 'CONCLUIDO',
     atualizado_em = CURRENT_TIMESTAMP,
     resultado_resumo = 'Processamento academico simulado'
 WHERE evento_id IN (
-    'AV2-EVT-001',
-    'AV2-EVT-002',
-    'AV2-EVT-003'
+    'pedido.criado:1',
+    'pedido.criado:2',
+    'pedido.criado:3'
 );
 
 COMMIT;
