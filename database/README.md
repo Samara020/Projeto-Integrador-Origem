@@ -389,3 +389,33 @@ Utilize `origem_dados_teste` para a carga sintética e um banco exclusivo separa
 O script aplica o índice `idx_produto_recomendacao_ativo` e a view `public.vw_catalogo_recomendacao_ia` de forma idempotente, conforme a documentação anterior. Não integra a sequência de carga sintética validada em 02/12/2026.
 
 A aplicação no banco de catálogo deve ser planejada separadamente, após conferir o destino e os pré-requisitos. Não execute alterações no banco principal como parte dos testes.
+## Documentação da modelagem física
+
+A estrutura física do PostgreSQL foi auditada em 04/12/2026, contemplando 21 tabelas inicializadas, 172 colunas, 80 restrições, 25 chaves estrangeiras e 55 índices físicos.
+
+### Documentação técnica
+
+- [Modelagem física do banco de dados](docs/modelagem-fisica.md)
+- [Dicionário de dados](docs/dicionario-dados.md)
+- [Índices e restrições](docs/indices-e-restricoes.md)
+- [Diagrama físico atualizado](docs/diagrama-fisico.md)
+- [Código-fonte do diagrama Mermaid](docs/diagrama-fisico.mmd)
+
+### Evidências do levantamento
+
+- [Esquema físico PostgreSQL](../docs/evidencias/modelagem-fisica/schema-postgresql.sql)
+- [Dicionário de dados CSV](../docs/evidencias/modelagem-fisica/dicionario-dados.csv)
+- [Restrições CSV](../docs/evidencias/modelagem-fisica/restricoes.csv)
+- [Índices CSV](../docs/evidencias/modelagem-fisica/indices.csv)
+
+### Configuração do banco
+
+Os scripts SQL estão disponíveis em `database/sql/`.
+
+A configuração das credenciais deve ser realizada no arquivo `.env`, utilizando `.env.example` como referência.
+
+O ambiente pode ser inicializado com `docker compose up -d --build`, a partir da raiz do repositório.
+
+A sequência de criação, migração e carga inicial está detalhada na documentação da modelagem física.
+
+As tabelas auxiliares de revogação de tokens e versionamento de sessões são criadas sob demanda pelo backend e estão documentadas separadamente.

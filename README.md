@@ -736,3 +736,13 @@ https://projeto-integrador-origem.vercel.app/
 - Nicolas
 - Samara
 - Sérgio
+## Documentação física do banco de dados
+
+A documentação do PostgreSQL contempla tabelas, atributos, chaves primárias e estrangeiras, restrições, índices, relacionamentos e procedimentos de instalação.
+
+- [Configuração e instalação do banco](database/README.md)
+- [Modelagem física](database/docs/modelagem-fisica.md)
+- [Dicionário de dados](database/docs/dicionario-dados.md)
+- [Índices e justificativas técnicas](database/docs/indices-e-restricoes.md)
+- [Diagrama físico atualizado](database/docs/diagrama-fisico.md)
+- [Evidências do levantamento físico](docs/evidencias/modelagem-fisica/)
