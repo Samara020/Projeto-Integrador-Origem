@@ -1,0 +1,6 @@
+        nome         | quantidade_disponivel
+---------------------+-----------------------
+ Vaso artesanal      |                     0
+ Bolsa artesanal     |                     8
+ Escultura artesanal |                     4
+(3 rows)

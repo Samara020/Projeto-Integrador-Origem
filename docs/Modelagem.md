@@ -12,3 +12,14 @@ O modelo físico representa a estrutura efetivamente implementada no PostgreSQL,
 - [Documentação da modelagem física](../database/docs/modelagem-fisica.md)
 - [Dicionário de dados](../database/docs/dicionario-dados.md)
 - [Índices e restrições](../database/docs/indices-e-restricoes.md)
+
+## Rastreabilidade da AV2
+
+- [Modelo conceitual original](../database/av2/modelos/modelo-conceitual.png)
+- [Modelo lógico original](../database/av2/modelos/modelo-logico.png)
+- [Diagrama físico documentado](../database/docs/diagrama-fisico.md)
+- [DDL acadêmico consolidado](../database/av2/ddl.sql)
+- [Comparação e evolução dos modelos](../database/av2/rastreabilidade-modelos.md)
+- [Documentação da AV2](../database/av2/README.md)
+
+A comparação identifica as entidades originais preservadas, as extensões da implementação e as diferenças de cardinalidade mínima entre os modelos.

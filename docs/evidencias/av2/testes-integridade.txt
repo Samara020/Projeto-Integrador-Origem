@@ -1,0 +1,24 @@
+BEGIN
+SET
+CREATE TABLE
+DO
+DO
+ teste |        descricao        | resultado | codigo_sqlstate |                                                     detalhe
+-------+-------------------------+-----------+-----------------+-----------------------------------------------------------------------------------------------------------------
+ TC01  | PRIMARY KEY duplicada   | APROVADO  | 23505           | duplicate key value violates unique constraint "pk_usuario"
+ TC02  | FOREIGN KEY inexistente | APROVADO  | 23503           | insert or update on table "produto" violates foreign key constraint "fk_produto_categoria"
+ TC03  | UNIQUE de e-mail        | APROVADO  | 23505           | duplicate key value violates unique constraint "uq_usuario_email"
+ TC04  | NOT NULL de nome        | APROVADO  | 23502           | null value in column "nome" of relation "usuario" violates not-null constraint
+ TC05  | CHECK de preco          | APROVADO  | 23514           | new row for relation "produto" violates check constraint "ck_produto_preco"
+ TC06  | Estoque de peca unica   | APROVADO  | P0001           | Peca unica nao pode ter estoque superior a uma unidade.
+ TC07  | ON DELETE NO ACTION     | APROVADO  | 23503           | update or delete on table "usuario" violates foreign key constraint "fk_avaliacao_usuario" on table "avaliacao"
+ TC08  | ON DELETE CASCADE       | APROVADO  | 00000           | Ticket e mensagens dependentes excluidos
+(8 rows)
+
+ total_testes | aprovados | reprovados
+--------------+-----------+------------
+            8 |         8 |          0
+(1 row)
+
+DO
+ROLLBACK

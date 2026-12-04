@@ -419,3 +419,19 @@ O ambiente pode ser inicializado com `docker compose up -d --build`, a partir da
 A sequência de criação, migração e carga inicial está detalhada na documentação da modelagem física.
 
 As tabelas auxiliares de revogação de tokens e versionamento de sessões são criadas sob demanda pelo backend e estão documentadas separadamente.
+
+## Entrega acadêmica da AV2
+
+A pasta av2 contém os scripts consolidados e independentes destinados à avaliação do modelo físico de banco de dados.
+
+O DDL acadêmico contempla 23 tabelas, incluindo as duas estruturas auxiliares de segurança criadas sob demanda pelo backend.
+
+Os scripts operacionais existentes na pasta sql permanecem preservados.
+
+- [Documentação e procedimentos de execução](av2/README.md)
+- [DDL consolidado](av2/ddl.sql)
+- [DML de povoamento](av2/seed_dml.sql)
+- [Validação quantitativa](av2/validar_povoamento.sql)
+- [Testes de integridade](av2/testes_integridade.sql)
+- [Rastreabilidade da modelagem](av2/rastreabilidade-modelos.md)
+- [Evidências da AV2](../docs/evidencias/av2/)

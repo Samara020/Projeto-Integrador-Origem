@@ -746,3 +746,17 @@ A documentação do PostgreSQL contempla tabelas, atributos, chaves primárias e
 - [Índices e justificativas técnicas](database/docs/indices-e-restricoes.md)
 - [Diagrama físico atualizado](database/docs/diagrama-fisico.md)
 - [Evidências do levantamento físico](docs/evidencias/modelagem-fisica/)
+
+## AV2 — Modelo Físico de Banco de Dados
+
+A entrega acadêmica consolida a implementação física do PostgreSQL, incluindo 23 tabelas, 25 chaves estrangeiras, 82 restrições catalogadas e 57 índices físicos.
+
+A validação em banco inicialmente vazio comprovou o povoamento de todas as tabelas com 72 registros fictícios e a aprovação de oito testes de integridade.
+
+- [Documentação da AV2](database/av2/README.md)
+- [Script DDL consolidado](database/av2/ddl.sql)
+- [Script DML de povoamento](database/av2/seed_dml.sql)
+- [Validação do povoamento](database/av2/validar_povoamento.sql)
+- [Testes de integridade](database/av2/testes_integridade.sql)
+- [Rastreabilidade dos modelos](database/av2/rastreabilidade-modelos.md)
+- [Evidências de execução](docs/evidencias/av2/)

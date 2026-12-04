@@ -1,0 +1,6 @@
+  evento_id  |  status   | tentativas |       processado_em        |         resultado_resumo
+-------------+-----------+------------+----------------------------+----------------------------------
+ AV2-EVT-001 | CONCLUIDO |          1 | 2026-12-04 10:56:08.177998 | Processamento academico simulado
+ AV2-EVT-002 | CONCLUIDO |          1 | 2026-12-04 10:56:08.177998 | Processamento academico simulado
+ AV2-EVT-003 | CONCLUIDO |          1 | 2026-12-04 10:56:08.177998 | Processamento academico simulado
+(3 rows)
